@@ -1,4 +1,4 @@
-# ADR 0016 · Spotify "Up next"
+# ADR 0017 · Spotify "Up next"
 
 Status: accepted (2026-12-02).
 

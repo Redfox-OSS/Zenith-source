@@ -6,7 +6,7 @@ import Network
 import os
 import Security
 
-/// Spotify's "Up next" (ADR 0016). MediaRemote and Spotify's AppleScript don't expose the queue, so
+/// Spotify's "Up next" (ADR 0017). MediaRemote and Spotify's AppleScript don't expose the queue, so
 /// this uses the Web API's `/me/player/queue`, signed in with OAuth PKCE (no client secret) through
 /// the person's own Spotify developer app. Cost: one request when the track changes or the panel
 /// opens while Spotify is the player; nothing runs otherwise.

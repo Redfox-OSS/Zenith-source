@@ -1,9 +1,12 @@
 #!/bin/sh
-# zenith: put your own live activities in the island (Zenith's Activity API, ADR 0013).
+# zenith: put your own live activities in the island (Zenith's Activity API, ADRs 0013 and 0016).
 #
 #   zenith show build "Building" --subtitle Zenith --trailing 42% --progress 0.42 --symbol hammer --tint "#FF9F0A" --ttl 600
+#   zenith show focus "Focus" --trailing 24:10 --action Pause --ttl 600     (a button on the open card)
 #   zenith peek deploy "Deployed" --trailing Done
 #   zenith end build
+#   zenith watch    (prints events until Zenith stops, one JSON object per line: {"event":"action","id":"focus",
+#                    "action":"Pause"} when that button is pressed, {"event":"dismissed","id":"focus"} when it's removed)
 #   zenith send '{"op":"upsert","id":"x","title":"Raw JSON"}'
 #
 # Needs Zenith running with Settings › Activity API turned on. Messages go over a Unix socket
@@ -13,18 +16,22 @@ SOCK="$HOME/Library/Application Support/Zenith/zenith.sock"
 
 esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' | tr -d '\n\r'; }
 
+listening() { [ -S "$SOCK" ] || { echo "zenith: Zenith isn't listening (turn on Settings › Activity API)" >&2; exit 1; }; }
+
 send() {
-  [ -S "$SOCK" ] || { echo "zenith: Zenith isn't listening (turn on Settings › Activity API)" >&2; exit 1; }
-  printf '%s\n' "$1" | nc -U "$SOCK" >/dev/null 2>&1 || true
+  listening
+  printf '%s\n' "$1" | nc -w 2 -U "$SOCK" >/dev/null 2>&1 || true # -w: a raw subscribe would otherwise wait forever
 }
 
-usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 cmd="$1"; [ -n "$cmd" ] || usage 1; shift
 case "$cmd" in
   -h|--help|help) usage 0 ;;
   send) send "$1"; exit 0 ;;
   end) [ -n "$1" ] || usage 1; send "{\"op\":\"end\",\"id\":\"$(esc "$1")\"}"; exit 0 ;;
+  # nc stops sending once its input ends but keeps reading, so the subscription stays until Zenith closes it.
+  watch) listening; printf '%s\n' '{"op":"subscribe"}' | nc -U "$SOCK"; exit $? ;;
   show|peek) ;;
   *) usage 1 ;;
 esac
@@ -35,7 +42,7 @@ json="{\"op\":\"$op\",\"id\":\"$(esc "$1")\",\"title\":\"$(esc "$2")\""
 shift 2
 while [ $# -gt 0 ]; do
   case "$1" in
-    --subtitle|--symbol|--trailing|--tint|--priority) json="$json,\"${1#--}\":\"$(esc "$2")\"" ;;
+    --subtitle|--symbol|--trailing|--tint|--priority|--action) json="$json,\"${1#--}\":\"$(esc "$2")\"" ;;
     --progress|--ttl|--seconds) json="$json,\"${1#--}\":$(printf '%s' "$2" | tr -cd '0-9.')" ;;
     *) echo "zenith: unknown option $1" >&2; exit 1 ;;
   esac

@@ -18,6 +18,8 @@ public protocol ScreenIslandDelegate: AnyObject {
     func islandOpenSettings(_ island: ScreenIsland)
     func island(_ island: ScreenIsland, media action: MediaAction)
     func island(_ island: ScreenIsland, action activityID: String)
+    /// The open card's × on a dismissible activity.
+    func island(_ island: ScreenIsland, dismiss activityID: String)
     /// A file drag reached this island's drop strip (AppKit says so, whatever the drag's source).
     func islandFileDragArrived(_ island: ScreenIsland)
 }
@@ -213,6 +215,10 @@ public final class ScreenIsland {
         content.model.onActivityAction = { [weak self] id in
             guard let self else { return }
             self.delegate?.island(self, action: id)
+        }
+        content.model.onActivityDismiss = { [weak self] id in
+            guard let self else { return }
+            self.delegate?.island(self, dismiss: id)
         }
         wireInput()
         refreshPillPlacement()

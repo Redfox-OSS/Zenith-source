@@ -254,18 +254,8 @@ struct FileTile: View {
         .focused($focused)
         .overlay(alignment: .topTrailing) {
             if hovering {
-                Button { shelf.remove(file.id) } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(Color.black)
-                        .frame(width: 16, height: 16)
-                        .background(Color.white.opacity(0.85), in: Circle())
-                        .frame(width: IslandTokens.hitTarget, height: IslandTokens.hitTarget)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(PressScaleStyle())
-                .help("Remove from the tray")
-                .accessibilityHidden(true) // the tile's own actions cover it
+                RemoveButton(help: "Remove from the tray") { shelf.remove(file.id) }
+                    .accessibilityHidden(true) // the tile's own actions cover it
                 .offset(x: 8, y: -8)
                 .transition(.opacity)
             }

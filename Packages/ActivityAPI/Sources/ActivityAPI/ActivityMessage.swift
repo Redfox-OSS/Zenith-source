@@ -9,17 +9,25 @@ import IslandCore
 ///     {"op":"end","id":"build"}
 ///     {"op":"claude","event":{…the hook's own JSON from Claude Code…}}
 ///     {"op":"build","event":"start","tool":"gradle","dir":"/path","project":"app","tasks":"assembleDebug"}
+///     {"op":"upsert","id":"focus","title":"Focus","trailing":"24:10","action":"Pause"}
+///     {"op":"subscribe"}
 ///
-/// Ids are namespaced ("api.build") so a script can't replace a built-in activity.
+/// Ids are namespaced ("api.build") so a script can't replace a built-in activity. `action` puts a button on the
+/// open card; pressing it, or removing the activity with the card's ×, sends an `ActivityEvent` to every client that
+/// subscribed (ADR 0016).
 public enum ActivityMessage: Equatable, Sendable {
     case upsert(Activity, ttl: TimeInterval?)
     case peek(Activity, seconds: Double)
     case end(id: String)
     case claude(ClaudeHookEvent)
     case build(GradleBuildEvent)
+    /// Keep this connection open and write `ActivityEvent` lines to it.
+    case subscribe
 
     public static let idPrefix = "api."
     public static let maxTTL: TimeInterval = 24 * 3600
+    /// An action button's title fits the open card beside the trailing value.
+    public static let maxActionLength = 16
 
     public enum ParseError: Error, Equatable { case notJSON, unknownOp, missing(String) }
 
@@ -27,7 +35,9 @@ public enum ActivityMessage: Equatable, Sendable {
         guard let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { throw .notJSON }
         switch o["op"] as? String {
         case "upsert", "show":
-            let a = try activity(o, defaultPriority: .ambient)
+            var a = try activity(o, defaultPriority: .ambient)
+            a.actionTitle = string(o["action"], max: maxActionLength)
+            a.dismissible = true
             let ttl = (o["ttl"] as? NSNumber).map { min(maxTTL, max(1, $0.doubleValue)) }
             return .upsert(a, ttl: ttl)
         case "peek":
@@ -43,6 +53,8 @@ public enum ActivityMessage: Equatable, Sendable {
         case "build":
             guard let e = GradleBuildEvent(o) else { throw .missing("event, dir") }
             return .build(e)
+        case "subscribe":
+            return .subscribe
         default:
             throw .unknownOp
         }

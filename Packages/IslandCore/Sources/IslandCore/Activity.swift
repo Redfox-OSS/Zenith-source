@@ -41,6 +41,9 @@ public struct Activity: Identifiable, Sendable, Equatable {
     public var actionTitle: String?
     /// The app behind the activity (bundle id). Clicking the open card brings it forward.
     public var appBundleID: String?
+    /// The open card shows a × on hover that ends it (Activity API activities: the person can always remove what
+    /// a script put there).
+    public var dismissible = false
 
     public init(id: String, priority: ActivityPriority, title: String, subtitle: String? = nil, symbol: String,
                 trailingText: String? = nil, trailingSymbol: String? = nil, progress: Double? = nil, updatedAt: Date = .now,

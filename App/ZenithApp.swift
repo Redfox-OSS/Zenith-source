@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         coordinator.menuProvider = { [weak self] in self?.makeMenu() ?? NSMenu() }
         coordinator.onOpenSettings = { [weak self] in self?.showSettings() }
         coordinator.onActivityAction = { [weak self] id in self?.pulse.performAction(for: id) }
+        coordinator.onActivityDismiss = { [weak self] id in self?.pulse.dismissActivity(id) }
         coordinator.onStateChange = { [weak self] state in
             if state == .expanded { self?.pulse.panelOpened() }
         }

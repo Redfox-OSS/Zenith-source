@@ -63,7 +63,7 @@ Packages/
                          timers, downloads, idle activity), Calendar/, Weather/,
                          Builds/ (BuildProvider: running builds counting up; XcodeBuildWatcher)
   Platform/              Private API shims (dlopen + symbol checks): SkyLight space, private symbols
-  ActivityAPI/           Unix-socket server, message types, Claude Code session mapping
+  ActivityAPI/           Unix-socket server, message and event types, Claude Code session mapping
 Helpers/NowPlaying/      libZenithNowPlaying.dylib + nowplaying.pl (loaded by /usr/bin/perl)
 Tools/
   cli/zenith             The `zenith` CLI (bundled in the app's Resources)
@@ -127,7 +127,7 @@ The island windows live in a private SkyLight space so they sit above full-scree
 
 **HUD:** a `CGEventTap` media-key tap (needs Accessibility) replaces the system volume, brightness and keyboard-backlight pop-ups. Keys Zenith can't handle pass through to macOS.
 
-**Activity API:** a Unix socket at `~/Library/Application Support/Zenith/zenith.sock` (folder 0700, socket 0600, `getpeereid` check). Messages are newline-delimited JSON with ops `upsert`/`show`, `peek`, `end` and `claude`. API activity ids are prefixed `api.`. The `zenith` CLI wraps it. Claude Code hooks map `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Notification`, `Stop` and `SessionEnd` to activities (`ClaudeSessions`).
+**Activity API:** a Unix socket at `~/Library/Application Support/Zenith/zenith.sock` (folder 0700, socket 0600, `getpeereid` check). Messages are newline-delimited JSON with ops `upsert`/`show`, `peek`, `end`, `claude` and `subscribe`. API activity ids are prefixed `api.`. An upsert's `action` puts a button on the open card, and every API activity has a × on hover (`Activity.dismissible`). A press or a removal is sent as an `ActivityEvent` line to every client that subscribed, which keeps its connection (ADR 0016). The `zenith` CLI wraps it (`zenith watch` prints events). Claude Code hooks map `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Notification`, `Stop` and `SessionEnd` to activities (`ClaudeSessions`).
 
 **Preferences:** `ZenithPreferences.shared` (`@Observable`, backed by UserDefaults). Each property saves itself in `didSet`. Integer and Bool readers accept strings, so launch arguments like `-pomodoroFocus 50` work.
 

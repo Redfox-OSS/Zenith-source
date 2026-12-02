@@ -41,6 +41,8 @@ public final class IslandContentModel {
     @ObservationIgnored public var onOpenURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
     /// The open card's action button (Activity.actionTitle), by activity id.
     @ObservationIgnored public var onActivityAction: (String) -> Void = { _ in }
+    /// The open card's × (Activity.dismissible), by activity id.
+    @ObservationIgnored public var onActivityDismiss: (String) -> Void = { _ in }
 
     public init(shelf: FileShelf = .shared) { self.shelf = shelf }
 
@@ -305,7 +307,7 @@ struct ExpandedPanelView: View {
                 } else if let event = a.calendarEvent {
                     EventCard(activity: a, event: event, onOpenURL: model.onOpenURL)
                 } else {
-                    PrimaryCard(activity: a, onAction: model.onActivityAction)
+                    PrimaryCard(activity: a, onAction: model.onActivityAction, onDismiss: model.onActivityDismiss)
                 }
             } else {
                 CalendarHome(state: model.calendar, weather: model.weather, onOpenURL: model.onOpenURL)
@@ -385,6 +387,8 @@ struct PageDots: View {
 struct PrimaryCard: View {
     let activity: Activity
     var onAction: (String) -> Void = { _ in }
+    var onDismiss: (String) -> Void = { _ in }
+    @State private var hovering = false
 
     var body: some View {
         if let id = activity.appBundleID, let url = AppOpener.url(for: id) {
@@ -409,6 +413,15 @@ struct PrimaryCard: View {
                     .contentTransition(.symbolEffect(.replace))
             }
             .frame(width: 48, height: 48)
+            // A dismissible activity's ×, on the glyph's corner while the pointer is on the card.
+            .overlay(alignment: .topLeading) {
+                if activity.dismissible, hovering {
+                    RemoveButton(help: "Remove") { onDismiss(activity.id) }
+                        .accessibilityHidden(true) // the card's Remove action covers it
+                        .offset(x: -8, y: -8)
+                        .transition(.opacity)
+                }
+            }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(activity.title)
@@ -446,6 +459,30 @@ struct PrimaryCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
+        .accessibilityActions {
+            if activity.dismissible { Button("Remove \(activity.title)") { onDismiss(activity.id) } }
+        }
+        .onHover { h in withAnimation(.easeOut(duration: 0.12)) { hovering = h } }
+    }
+}
+
+/// The small × that removes something (a tray file, a dismissible activity): shown on hover, with a full hit target.
+struct RemoveButton: View {
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "xmark")
+                .font(.system(size: 8, weight: .bold))
+                .foregroundStyle(Color.black)
+                .frame(width: 16, height: 16)
+                .background(Color.white.opacity(0.85), in: Circle())
+                .frame(width: IslandTokens.hitTarget, height: IslandTokens.hitTarget)
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressScaleStyle())
+        .help(help)
     }
 }
 

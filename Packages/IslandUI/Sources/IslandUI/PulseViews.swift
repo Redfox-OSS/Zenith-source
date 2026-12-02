@@ -476,29 +476,38 @@ struct MediaCard: View {
     }
 }
 
-/// Three lines of timed lyrics: the one just sung, the one being sung, the one coming. It follows
-/// the song by itself and wakes only when a line changes (the schedule lists those moments), so
-/// there is no timer ticking between lines and nothing runs while paused.
+/// Timed lyrics under the song. The lines glide up as the song moves on, and the line being sung
+/// fills word by word. Redraws every frame, but only while the song is playing and the player is
+/// open; paused, it draws once.
 struct LyricsLines: View {
     let state: LyricsState
     let media: MediaState
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private static let rowHeight: CGFloat = 18
+
     var body: some View {
         switch state {
         case .synced(let lines):
-            TimelineView(LyricsSchedule(media: media, lines: lines)) { ctx in
-                let w = LyricsRules.window(lines, at: media.position(at: ctx.date) ?? 0)
-                VStack(spacing: 2) {
-                    line(w.previous, current: false)
-                    line(w.current.map { $0.isEmpty ? "\u{266A}" : $0 }, current: true)
-                    line(w.next, current: false)
+            TimelineView(.animation(paused: !(media.isPlaying && media.rate > 0))) { ctx in
+                let t = media.position(at: ctx.date) ?? 0
+                let pos = reduceMotion ? Double(LyricsRules.lineIndex(lines, at: t) - 1) : LyricsRules.scrollPosition(lines, at: t)
+                let first = max(0, Int(floor(pos)) - 1), last = min(lines.count - 1, Int(ceil(pos)) + 3)
+                ZStack {
+                    if first <= last {
+                        ForEach(first...last, id: \.self) { i in
+                            row(lines, i, pos: pos, t: t)
+                        }
+                    }
                 }
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: w.index)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.18),
+                                             .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
+                                     startPoint: .top, endPoint: .bottom))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Lyrics")
-                .accessibilityValue(w.current ?? "")
+                .accessibilityValue(LyricsRules.window(lines, at: t).current ?? "")
             }
         case .unavailable:
             Text("No synced lyrics")
@@ -510,26 +519,35 @@ struct LyricsLines: View {
         }
     }
 
-    private func line(_ text: String?, current: Bool) -> some View {
-        Text(text.flatMap { $0.isEmpty ? nil : $0 } ?? " ")
-            .font(.system(size: 12, weight: current ? .semibold : .regular))
-            .foregroundStyle(current ? IslandTokens.Color.primary : IslandTokens.Color.tertiaryText)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .frame(maxWidth: .infinity, minHeight: 16)
+    private func row(_ lines: [LyricLine], _ i: Int, pos: Double, t: TimeInterval) -> some View {
+        let d = Double(i) - pos
+        let active = max(0, 1 - abs(d))
+        let text = lines[i].text.isEmpty ? "\u{266A}" : lines[i].text
+        let fill = Double(i) <= pos + 1.0001 && i <= LyricsRules.lineIndex(lines, at: t)
+            ? LyricsRules.wordEdge(text, fill: LyricsRules.lineFill(lines, index: i, at: t)) : 0
+        let base = Text(text)
+            .font(.system(size: 12, weight: .semibold))
+            .lineLimit(1).truncationMode(.tail)
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, IslandTokens.Space.l)
-    }
-}
-
-/// Entries at the moments the shown lyric lines change, so the view redraws once per line.
-struct LyricsSchedule: TimelineSchedule {
-    let media: MediaState
-    let lines: [LyricLine]
-
-    func entries(from start: Date, mode: Mode) -> [Date] {
-        guard media.isPlaying, media.rate > 0, let p = media.position(at: start) else { return [start] }
-        let upcoming = LyricsRules.changeTimes(lines, after: p).map { start.addingTimeInterval(($0 - p) / media.rate) }
-        return [start] + upcoming
+        return base
+            .foregroundStyle(IslandTokens.Color.tertiaryText)
+            .overlay {
+                base.foregroundStyle(IslandTokens.Color.primary)
+                    .opacity(active)
+                    .mask(alignment: .leading) {
+                        GeometryReader { g in
+                            LinearGradient(stops: [.init(color: .black, location: max(0, fill - 0.04)),
+                                                   .init(color: .black.opacity(0.35), location: fill),
+                                                   .init(color: .clear, location: min(1, fill + 0.05))],
+                                           startPoint: .leading, endPoint: .trailing)
+                                .frame(width: g.size.width)
+                        }
+                    }
+            }
+            .scaleEffect(0.96 + 0.04 * active)
+            .opacity(0.55 + 0.45 * active)
+            .offset(y: CGFloat(d) * Self.rowHeight)
     }
 }
 

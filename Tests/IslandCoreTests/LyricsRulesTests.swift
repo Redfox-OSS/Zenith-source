@@ -42,3 +42,30 @@ final class LyricsRulesTests: XCTestCase {
         XCTAssertEqual(LyricsRules.changeTimes(lines, after: 0), [10, 20, 30])
     }
 }
+
+final class LyricsSmoothingTests: XCTestCase {
+    private let lines = [LyricLine(time: 1, text: "hello world"), LyricLine(time: 5, text: "second line"), LyricLine(time: 9, text: "third")]
+
+    func testScrollPositionSettlesAndGlides() {
+        XCTAssertEqual(LyricsRules.scrollPosition(lines, at: 0), -1)
+        XCTAssertEqual(LyricsRules.scrollPosition(lines, at: 3), 0, accuracy: 0.0001)
+        let mid = LyricsRules.scrollPosition(lines, at: 5.1)
+        XCTAssertTrue(mid > 0 && mid < 1)
+        XCTAssertEqual(LyricsRules.scrollPosition(lines, at: 6), 1, accuracy: 0.0001)
+    }
+
+    func testWordEdgeMovesMonotonically() {
+        var last = -1.0
+        for f in stride(from: 0.0, through: 1.0, by: 0.05) {
+            let e = LyricsRules.wordEdge("hello world", fill: f)
+            XCTAssertGreaterThanOrEqual(e, last)
+            last = e
+        }
+        XCTAssertEqual(LyricsRules.wordEdge("hello world", fill: 1), 1)
+    }
+
+    func testLineFillClamps() {
+        XCTAssertEqual(LyricsRules.lineFill(lines, index: 0, at: 0), 0)
+        XCTAssertEqual(LyricsRules.lineFill(lines, index: 0, at: 4.5), 1)
+    }
+}

@@ -28,6 +28,8 @@ public final class IslandContentModel {
     public var volume: OutputVolume?
     /// Spotify's upcoming songs (empty unless connected and Spotify is playing).
     public var upNext: [UpNextTrack] = []
+    /// The playing song's timed lyrics (only looked up while the player's lyrics setting is on).
+    public var lyrics: LyricsState = .loading
     /// Which page of the open island shows (an activity, the calendar, the tray).
     public var page: PanelPage = .calendar
     /// The last flip went forward (the new page slides in from the right).
@@ -136,6 +138,7 @@ public struct IslandContentView: View {
             let a = PanelPages.activity(for: page, in: result)
             if a?.media != nil {
                 body = 148 + (ZenithPreferences.shared.playerVolumeSlider ? MediaCard.volumeRowHeight : 0)
+                    + (ZenithPreferences.shared.playerLyrics ? MediaCard.lyricsHeight : 0)
             } else {
                 body = a == nil ? 148 : 84
             }
@@ -307,7 +310,8 @@ struct ExpandedPanelView: View {
         case .activity:
             if let a = PanelPages.activity(for: page, in: model.activities) {
                 if a.media != nil {
-                    MediaCard(activity: a, volume: ZenithPreferences.shared.playerVolumeSlider ? model.volume : nil, upNext: model.upNext, onAction: model.onMedia)
+                    MediaCard(activity: a, volume: ZenithPreferences.shared.playerVolumeSlider ? model.volume : nil, upNext: model.upNext,
+                              lyrics: ZenithPreferences.shared.playerLyrics ? model.lyrics : nil, onAction: model.onMedia)
                 } else if let event = a.calendarEvent {
                     EventCard(activity: a, event: event, onOpenURL: model.onOpenURL)
                 } else {

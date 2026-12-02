@@ -21,6 +21,11 @@ final class PulseController {
         q.onChange = { [coordinator] in coordinator.setUpNext($0) }
         return q
     }()
+    private lazy var lyrics: LyricsProvider = {
+        let l = LyricsProvider()
+        l.onChange = { [coordinator] in coordinator.setLyrics($0) }
+        return l
+    }()
     private lazy var battery: BatteryProvider = {
         let b = BatteryProvider(sink: coordinator)
         b.lowThreshold = { [prefs] in prefs.batteryLowThreshold }
@@ -137,6 +142,7 @@ final class PulseController {
             guard let self else { return }
             if bundle == PlayerScripting.spotify { self.spotifyQueue.refresh() } else { self.spotifyQueue.clear() }
         }
+        nowPlaying.onTrackDetails = { [weak self] q in self?.lyrics.lookup(q) }
         nowPlaying.onPlayingChanged = { [weak self] playing in
             self?.mediaPlaying = playing
             self?.updateWaveform()
@@ -313,6 +319,7 @@ final class PulseController {
             _ = prefs.trackChangePeeks
             _ = prefs.cleanMediaTitles
             _ = prefs.upNextEnabled
+            _ = prefs.playerLyrics
             _ = prefs.hideMediaWhileSourceActive
             _ = prefs.liveWaveform
             _ = prefs.calendarEnabled
@@ -351,6 +358,8 @@ final class PulseController {
         nowPlaying.peeksOnTrackChange = prefs.trackChangePeeks
         nowPlaying.cleansTitles = prefs.cleanMediaTitles
         spotifyQueue.enabled = prefs.upNextEnabled
+        lyrics.enabled = prefs.playerLyrics
+        if prefs.playerLyrics { lyrics.lookup(nowPlaying.currentLyricsQuery) }
         nowPlaying.hidesWhileSourceActive = prefs.hideMediaWhileSourceActive
         updateWaveform()
         toggle("nowPlaying", prefs.nowPlayingEnabled, on: nowPlaying.start, off: nowPlaying.stop)

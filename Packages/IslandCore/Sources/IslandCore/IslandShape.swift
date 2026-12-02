@@ -89,7 +89,7 @@ public struct IslandLayout: Sendable, Equatable {
     public static let peekCornerRadius: CGFloat = 14
     /// The largest the panel can get. The stage window is sized for it once; the panel itself is
     /// content-sized (`panelSize`) so a media player or an empty state never opens a huge slab.
-    public static let expandedSize = CGSize(width: 640, height: 240)
+    public static let expandedSize = CGSize(width: 640, height: 300)
     public static let expandedCornerRadius: CGFloat = 24
 
     /// The open panel's size for what it currently shows (clamped to `expandedSize`).

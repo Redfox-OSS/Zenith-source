@@ -149,6 +149,14 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
         for i in islands.values { i.content.model.upNext = t }
     }
 
+    /// The playing song's lyrics for the player card, on every island.
+    public private(set) var lyrics: LyricsState = .loading
+    public func setLyrics(_ l: LyricsState) {
+        guard l != lyrics else { return }
+        lyrics = l
+        for i in islands.values { i.content.model.lyrics = l }
+    }
+
     /// HUDs are visible unless Zenith is paused, hidden for a while, or hidden by a full-screen app.
     public var canShowHUD: Bool {
         guard !preferences.isPaused, hiddenUntil == nil, !islands.isEmpty else { return false }
@@ -383,6 +391,7 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
                 island.content.model.weather = weather
                 island.content.model.volume = volume
                 island.content.model.upNext = upNext
+                island.content.model.lyrics = lyrics
                 island.content.model.battery = battery
                 island.setAcceptsFiles(preferences.fileTrayEnabled)
                 if preferences.isPaused { island.setPaused(true) }

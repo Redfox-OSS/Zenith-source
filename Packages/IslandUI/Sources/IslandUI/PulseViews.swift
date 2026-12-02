@@ -407,8 +407,12 @@ struct MediaCard: View {
     let activity: Activity
     var volume: OutputVolume?
     var upNext: [UpNextTrack] = []
+    /// Nil when the lyrics setting is off.
+    var lyrics: LyricsState?
     let onAction: (MediaAction) -> Void
     static let artSize: CGFloat = 56
+    /// The three lyric lines under the song (added to the panel's height when the setting is on).
+    static let lyricsHeight: CGFloat = 54
     /// The volume row under the transport (added to the panel's height when shown).
     static let volumeRowHeight: CGFloat = 26
     @State private var hovering = false
@@ -452,9 +456,13 @@ struct MediaCard: View {
             }
             Spacer(minLength: IslandTokens.Space.s)
             if showsQueue {
-                UpNextList(tracks: Array(upNext.prefix(volume == nil ? 2 : 3)), canControl: media.canControl) { onAction(.playUpNext($0)) }
+                UpNextList(tracks: Array(upNext.prefix(volume == nil && lyrics == nil ? 2 : 3)), canControl: media.canControl) { onAction(.playUpNext($0)) }
                     .transition(.opacity)
             } else {
+                if let lyrics {
+                    LyricsLines(state: lyrics, media: media)
+                        .frame(height: Self.lyricsHeight)
+                }
                 Scrubber(media: media, onSeek: { onAction(.seek($0)) })
                 Transport(media: media, tint: activity.tint, onAction: onAction)
                 if let volume {
@@ -465,6 +473,63 @@ struct MediaCard: View {
         }
         .frame(maxWidth: .infinity)
         .onHover { hovering = $0 }
+    }
+}
+
+/// Three lines of timed lyrics: the one just sung, the one being sung, the one coming. It follows
+/// the song by itself and wakes only when a line changes (the schedule lists those moments), so
+/// there is no timer ticking between lines and nothing runs while paused.
+struct LyricsLines: View {
+    let state: LyricsState
+    let media: MediaState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        switch state {
+        case .synced(let lines):
+            TimelineView(LyricsSchedule(media: media, lines: lines)) { ctx in
+                let w = LyricsRules.window(lines, at: media.position(at: ctx.date) ?? 0)
+                VStack(spacing: 2) {
+                    line(w.previous, current: false)
+                    line(w.current.map { $0.isEmpty ? "\u{266A}" : $0 }, current: true)
+                    line(w.next, current: false)
+                }
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: w.index)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Lyrics")
+                .accessibilityValue(w.current ?? "")
+            }
+        case .unavailable:
+            Text("No synced lyrics")
+                .font(IslandTokens.Font.caption)
+                .foregroundStyle(IslandTokens.Color.tertiaryText)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .loading:
+            Color.clear
+        }
+    }
+
+    private func line(_ text: String?, current: Bool) -> some View {
+        Text(text.flatMap { $0.isEmpty ? nil : $0 } ?? " ")
+            .font(.system(size: 12, weight: current ? .semibold : .regular))
+            .foregroundStyle(current ? IslandTokens.Color.primary : IslandTokens.Color.tertiaryText)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .frame(maxWidth: .infinity, minHeight: 16)
+            .padding(.horizontal, IslandTokens.Space.l)
+    }
+}
+
+/// Entries at the moments the shown lyric lines change, so the view redraws once per line.
+struct LyricsSchedule: TimelineSchedule {
+    let media: MediaState
+    let lines: [LyricLine]
+
+    func entries(from start: Date, mode: Mode) -> [Date] {
+        guard media.isPlaying, media.rate > 0, let p = media.position(at: start) else { return [start] }
+        let upcoming = LyricsRules.changeTimes(lines, after: p).map { start.addingTimeInterval(($0 - p) / media.rate) }
+        return [start] + upcoming
     }
 }
 

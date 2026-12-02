@@ -39,6 +39,7 @@ public final class NowPlayingProvider {
     private var tint: ActivityTint?
     private var pendingArtwork: (id: String, data: Data)?
     private var lastTrackKey: String?
+    private var lastLyricsQuery: LyricsQuery?
     private var receivedFirstState = false
 
     /// Peek when the track changes while playing.
@@ -99,6 +100,8 @@ public final class NowPlayingProvider {
         state = nil
         reportedPlaying = false
         onTrackChange?(nil)
+        lastLyricsQuery = nil
+        onTrackDetails?(nil)
     }
 
     public func send(_ command: MediaCommand) {
@@ -126,6 +129,11 @@ public final class NowPlayingProvider {
 
     /// The track changed (or playback ended: nil). Carries the player's bundle id.
     public var onTrackChange: (@MainActor (String?) -> Void)?
+    /// What the lyrics lookup needs, sent with each track change (nil when nothing is playing or the
+    /// player doesn't say which song it is).
+    public var onTrackDetails: (@MainActor (LyricsQuery?) -> Void)?
+    /// The current song, for a lookup started after it began (the setting was just turned on).
+    public var currentLyricsQuery: LyricsQuery? { state.flatMap(LyricsQuery.init) }
 
     /// The media activity as last shown (for menus).
     public private(set) var lastActivity: Activity?
@@ -322,6 +330,8 @@ public final class NowPlayingProvider {
                 self.pausedTimeout?.cancel()
                 self.sink?.end(Self.activityID)
                 self.onTrackChange?(nil)
+                self.lastLyricsQuery = nil
+                self.onTrackDetails?(nil)
             }
         case .artwork(let id, let data):
             pendingArtwork = (id, data)
@@ -384,6 +394,10 @@ public final class NowPlayingProvider {
         lastActivity = activity
         reportedPlaying = s.isPlaying
         sink?.upsert(activity)
+
+        // The song, once the player has said enough to find it (its length may arrive after its name).
+        let query = LyricsQuery(s)
+        if query != lastLyricsQuery { lastLyricsQuery = query; onTrackDetails?(query) }
 
         if trackChanged {
             lastTrackKey = s.trackKey

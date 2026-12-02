@@ -81,6 +81,8 @@ public final class ZenithPreferences {
     /// Bars follow the actual sound (Core Audio tap; asks for audio-capture permission).
     /// A volume slider under the player's controls.
     public var playerVolumeSlider: Bool { didSet { save(playerVolumeSlider, "playerVolumeSlider") } }
+    /// Three lines of timed lyrics in the player (looked up on lrclib.net, so off until chosen).
+    public var playerLyrics: Bool { didSet { save(playerLyrics, "playerLyrics") } }
     /// Spotify's upcoming songs in the player (needs the person's own Spotify app: Settings › Integrations).
     public var upNextEnabled: Bool { didSet { save(upNextEnabled, "upNextEnabled") } }
     /// The Client ID of that Spotify app (a public identifier, not a secret).
@@ -159,6 +161,7 @@ public final class ZenithPreferences {
         upNextEnabled = Self.bool(defaults, "upNextEnabled", true)
         spotifyClientID = defaults.string(forKey: "spotifyClientID") ?? ""
         playerVolumeSlider = Self.bool(defaults, "playerVolumeSlider", true)
+        playerLyrics = Self.bool(defaults, "playerLyrics", false)
         linkHUDStyles = Self.bool(defaults, "linkHUDStyles", true)
         calendarEnabled = Self.bool(defaults, "calendarEnabled", false)
         calendarLeadMinutes = defaults.object(forKey: "calendarLeadMinutes") as? Int ?? 10

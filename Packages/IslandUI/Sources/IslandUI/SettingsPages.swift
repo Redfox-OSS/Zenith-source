@@ -670,6 +670,7 @@ struct NowPlayingPage: View {
             }
             Section {
                 Toggle("Volume slider in the player", isOn: $prefs.playerVolumeSlider)
+                FeatureToggle(symbol: "quote.bubble", color: .teal, isOn: $prefs.playerLyrics, title: "Lyrics in the player", subtitle: "Three lines that follow the song. Zenith asks lrclib.net for each song's lyrics, sending only its title, artist, album and length.")
                 Toggle("Show an alert when the track changes", isOn: $prefs.trackChangePeeks)
                 FeatureToggle(symbol: "waveform", color: .purple, isOn: $prefs.liveWaveform, title: "Live waveform", subtitle: "The bars move with the sound. macOS asks to let Zenith hear audio; it becomes four levels and is never recorded.")
                 if prefs.liveWaveform, status.waveformDenied {

@@ -74,8 +74,8 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Zenith
-        CFBundleShortVersionString: "1.1.1"
-        CFBundleVersion: "7"
+        CFBundleShortVersionString: "1.1.2"
+        CFBundleVersion: "8"
         LSUIElement: true                 # agent app: no Dock icon, no menu bar
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: "MIT License. Copyright © 2026 Debayan G and Zenith contributors."

@@ -15,6 +15,12 @@ final class PulseController {
     private let prefs: ZenithPreferences
     private lazy var hud = HUDController(sink: coordinator)
     private lazy var nowPlaying = NowPlayingProvider(sink: coordinator)
+    private lazy var spotifyQueue: SpotifyQueueProvider = {
+        let q = SpotifyQueueProvider()
+        q.auth.clientID = { [prefs] in prefs.spotifyClientID }
+        q.onChange = { [coordinator] in coordinator.setUpNext($0) }
+        return q
+    }()
     private lazy var battery: BatteryProvider = {
         let b = BatteryProvider(sink: coordinator)
         b.lowThreshold = { [prefs] in prefs.batteryLowThreshold }
@@ -124,7 +130,12 @@ final class PulseController {
             case .cycleRepeat: self.nowPlaying.send(.cycleRepeat)
             case .skip(let seconds): self.nowPlaying.send(.skip(seconds: seconds))
             case .setVolume(let v): self.setOutputVolume(v)
+            case .playUpNext(let i): self.skipAhead(to: i)
             }
+        }
+        nowPlaying.onTrackChange = { [weak self] bundle in
+            guard let self else { return }
+            if bundle == PlayerScripting.spotify { self.spotifyQueue.refresh() } else { self.spotifyQueue.clear() }
         }
         nowPlaying.onPlayingChanged = { [weak self] playing in
             self?.mediaPlaying = playing
@@ -132,6 +143,27 @@ final class PulseController {
         }
         apply(launch: true)
         observe()
+    }
+
+    /// A tap on Up next: press Next once per song in between, a beat apart so Spotify keeps up.
+    private func skipAhead(to index: Int) {
+        Task { @MainActor [weak self] in
+            for n in 0...max(0, index) {
+                if n > 0 { try? await Task.sleep(for: .milliseconds(180)) }
+                self?.nowPlaying.send(.next)
+            }
+        }
+    }
+
+    var spotifyConnected: Bool { spotifyQueue.auth.isConnected }
+    func connectSpotify() async -> String? {
+        let error = await spotifyQueue.auth.connect()
+        if error == nil, nowPlaying.sourceBundleID == PlayerScripting.spotify { spotifyQueue.refresh() }
+        return error
+    }
+    func disconnectSpotify() {
+        spotifyQueue.auth.disconnect()
+        spotifyQueue.clear()
     }
 
     /// Now Playing items for the island's right-click menu (shuffle, repeat, speed, link, app).
@@ -224,6 +256,7 @@ final class PulseController {
     /// The panel opened: refresh state that's read on demand (Spotify's shuffle/repeat).
     func panelOpened() {
         nowPlaying.refreshScriptedModes()
+        if nowPlaying.sourceBundleID == PlayerScripting.spotify { spotifyQueue.refresh() }
         refreshVolume()
         coordinator.setBattery(BatteryProvider.read().map {
             BatteryLevel(percent: $0.percent, charging: $0.isCharging || ($0.isPluggedIn && !$0.isCharged), pluggedIn: $0.isPluggedIn)
@@ -279,6 +312,7 @@ final class PulseController {
             _ = prefs.nowPlayingEnabled
             _ = prefs.trackChangePeeks
             _ = prefs.cleanMediaTitles
+            _ = prefs.upNextEnabled
             _ = prefs.hideMediaWhileSourceActive
             _ = prefs.liveWaveform
             _ = prefs.calendarEnabled
@@ -316,6 +350,7 @@ final class PulseController {
         }, off: { [hud] in hud.setEnabled(false, prompt: false) })
         nowPlaying.peeksOnTrackChange = prefs.trackChangePeeks
         nowPlaying.cleansTitles = prefs.cleanMediaTitles
+        spotifyQueue.enabled = prefs.upNextEnabled
         nowPlaying.hidesWhileSourceActive = prefs.hideMediaWhileSourceActive
         updateWaveform()
         toggle("nowPlaying", prefs.nowPlayingEnabled, on: nowPlaying.start, off: nowPlaying.stop)
@@ -475,6 +510,7 @@ final class PulseController {
         waveform.stop()
         hud.setEnabled(false, prompt: false)
         nowPlaying.stop()
+        spotifyQueue.clear()
         battery.stop()
         privacy.stop()
         bluetooth.stop()

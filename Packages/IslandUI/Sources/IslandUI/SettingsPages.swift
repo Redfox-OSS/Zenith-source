@@ -183,6 +183,7 @@ final class SettingsStatus {
     var apiRunning = false
     var hooksInstalled = false
     var gradleInstalled = false
+    var spotifyConnected = false
 
     func refresh(_ p: PulseStatus?) {
         guard let p else { return }
@@ -194,6 +195,7 @@ final class SettingsStatus {
         apiRunning = p.apiRunning()
         hooksInstalled = p.claudeHooksInstalled()
         gradleInstalled = p.gradleHooksInstalled()
+        spotifyConnected = p.spotifyConnected()
     }
 
     /// Re-read a moment after a toggle (permissions and providers answer asynchronously).
@@ -918,8 +920,11 @@ struct IntegrationsPage: View {
     @State private var error: String?
     @State private var buildError: String?
     @State private var copied: String?
+    @State private var spotifyError: String?
+    @State private var connectingSpotify = false
 
     /// Android's green, darkened a little so the white glyph reads on it.
+    static let spotifyGreen = Color(red: 0.11, green: 0.60, blue: 0.30)
     static let gradleGreen = Color(red: 0.16, green: 0.66, blue: 0.40)
     static let example = #"zenith show build "Building" --trailing 42% --progress 0.42 --symbol hammer"#
 
@@ -1017,6 +1022,70 @@ struct IntegrationsPage: View {
                 Text("Builds")
             } footer: {
                 Text("Install adds zenith-builds.gradle to ~/.gradle/init.d (Gradle 8.1 or newer). It never fails or slows a build. Xcode builds with a custom DerivedData folder don't show.")
+                    .foregroundStyle(.secondary)
+            }
+
+            Section {
+                HStack(spacing: 12) {
+                    IconTile(symbol: "music.note.list", color: Self.spotifyGreen, size: 32)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Spotify queue").font(.headline)
+                        Text(status.spotifyConnected ? "Connected. Up next shows in the player while Spotify plays."
+                             : "Shows the next songs in the player. Needs your own free Spotify app (steps below).")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 8)
+                    if status.spotifyConnected {
+                        Label("Connected", systemImage: "checkmark.circle.fill")
+                            .labelStyle(.titleAndIcon)
+                            .foregroundStyle(.green)
+                            .font(.callout.weight(.medium))
+                    }
+                }
+                .padding(.vertical, 2)
+                if status.spotifyConnected {
+                    Toggle("Show Up next in the player", isOn: $prefs.upNextEnabled)
+                    HStack {
+                        Button("Disconnect", role: .destructive) {
+                            pulse?.disconnectSpotify()
+                            status.refresh(pulse)
+                        }
+                        Spacer()
+                    }
+                } else {
+                    TextField("Client ID", text: $prefs.spotifyClientID)
+                        .font(.system(.body, design: .monospaced))
+                        .autocorrectionDisabled()
+                        .accessibilityLabel("Spotify Client ID")
+                    HStack {
+                        Button(connectingSpotify ? "Waiting for Spotify…" : "Connect") {
+                            connectingSpotify = true
+                            spotifyError = nil
+                            Task { @MainActor in
+                                spotifyError = await pulse?.connectSpotify()
+                                connectingSpotify = false
+                                status.refresh(pulse)
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(connectingSpotify || prefs.spotifyClientID.trimmingCharacters(in: .whitespaces).isEmpty)
+                        Spacer()
+                    }
+                    if let p = pulse, !p.spotifyRedirectURI.isEmpty {
+                        CopyRow(label: "Redirect URI", text: p.spotifyRedirectURI, copied: $copied)
+                    }
+                }
+                if let spotifyError {
+                    Label(spotifyError, systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.red)
+                }
+            } header: {
+                Text("Spotify")
+            } footer: {
+                Text("Create an app at developer.spotify.com/dashboard, add the redirect URI above to it, and paste its Client ID. Zenith asks only to read your playback state and keeps the sign-in in your Keychain.")
                     .foregroundStyle(.secondary)
             }
 

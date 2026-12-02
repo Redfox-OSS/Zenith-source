@@ -98,6 +98,7 @@ public final class NowPlayingProvider {
         sink?.end(Self.activityID)
         state = nil
         reportedPlaying = false
+        onTrackChange?(nil)
     }
 
     public func send(_ command: MediaCommand) {
@@ -122,6 +123,9 @@ public final class NowPlayingProvider {
     private var reportedPlaying = false {
         didSet { if reportedPlaying != oldValue { onPlayingChanged?(reportedPlaying) } }
     }
+
+    /// The track changed (or playback ended: nil). Carries the player's bundle id.
+    public var onTrackChange: (@MainActor (String?) -> Void)?
 
     /// The media activity as last shown (for menus).
     public private(set) var lastActivity: Activity?
@@ -317,6 +321,7 @@ public final class NowPlayingProvider {
                 self.reportedPlaying = false
                 self.pausedTimeout?.cancel()
                 self.sink?.end(Self.activityID)
+                self.onTrackChange?(nil)
             }
         case .artwork(let id, let data):
             pendingArtwork = (id, data)
@@ -382,6 +387,7 @@ public final class NowPlayingProvider {
 
         if trackChanged {
             lastTrackKey = s.trackKey
+            onTrackChange?(s.bundleID)
             if receivedFirstState, s.isPlaying, peeksOnTrackChange {
                 sink?.peek(activity, duration: .milliseconds(2500))
             }

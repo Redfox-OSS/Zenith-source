@@ -406,14 +406,19 @@ struct TrackPeekView: View {
 struct MediaCard: View {
     let activity: Activity
     var volume: OutputVolume?
+    var upNext: [UpNextTrack] = []
     let onAction: (MediaAction) -> Void
     static let artSize: CGFloat = 56
     /// The volume row under the transport (added to the panel's height when shown).
     static let volumeRowHeight: CGFloat = 26
     @State private var hovering = false
+    /// Show Up next in place of the scrubber and transport (the panel keeps its size).
+    @State private var queueShown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let media = activity.media ?? MediaState(isPlaying: false)
+        let showsQueue = queueShown && !upNext.isEmpty
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: IslandTokens.Space.m) {
                 ArtworkView(artwork: activity.artwork, symbol: activity.symbol, size: Self.artSize, radius: 12, tint: activity.tint)
@@ -432,7 +437,10 @@ struct MediaCard: View {
                     }
                 }
                 Spacer(minLength: IslandTokens.Space.s)
-                ModeGlyphs(media: media, revealed: hovering, onAction: onAction)
+                ModeGlyphs(media: media, revealed: hovering, queueAvailable: !upNext.isEmpty, queueShown: showsQueue,
+                           onToggleQueue: {
+                               withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .snappy(duration: 0.22)) { queueShown.toggle() }
+                           }, onAction: onAction)
                     .frame(maxHeight: Self.artSize, alignment: .top)
                 // Grey: the art is the colour in this panel. Static colour, not a dynamic
                 // NSColor, so it can't resolve against a Light-mode appearance.
@@ -443,15 +451,62 @@ struct MediaCard: View {
                     .accessibilityHidden(true)
             }
             Spacer(minLength: IslandTokens.Space.s)
-            Scrubber(media: media, onSeek: { onAction(.seek($0)) })
-            Transport(media: media, tint: activity.tint, onAction: onAction)
-            if let volume {
-                VolumeSlider(volume: volume, onChange: { onAction(.setVolume($0)) })
-                    .frame(height: Self.volumeRowHeight)
+            if showsQueue {
+                UpNextList(tracks: Array(upNext.prefix(volume == nil ? 2 : 3)), canControl: media.canControl) { onAction(.playUpNext($0)) }
+                    .transition(.opacity)
+            } else {
+                Scrubber(media: media, onSeek: { onAction(.seek($0)) })
+                Transport(media: media, tint: activity.tint, onAction: onAction)
+                if let volume {
+                    VolumeSlider(volume: volume, onChange: { onAction(.setVolume($0)) })
+                        .frame(height: Self.volumeRowHeight)
+                }
             }
         }
         .frame(maxWidth: .infinity)
         .onHover { hovering = $0 }
+    }
+}
+
+/// The next songs in the queue (Spotify). Tap one to skip ahead to it.
+struct UpNextList: View {
+    let tracks: [UpNextTrack]
+    let canControl: Bool
+    let onPlay: (Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Up next")
+                .font(IslandTokens.Font.caption)
+                .foregroundStyle(IslandTokens.Color.tertiaryText)
+                .padding(.leading, 6)
+                .padding(.bottom, 2)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(tracks.enumerated()), id: \.element.id) { i, track in
+                Button { onPlay(i) } label: {
+                    HStack(spacing: 6) {
+                        Text("\(i + 1)")
+                            .font(IslandTokens.Font.grid)
+                            .foregroundStyle(IslandTokens.Color.tertiaryText)
+                            .frame(width: 14, alignment: .trailing)
+                        (Text(track.title).foregroundStyle(IslandTokens.Color.primary)
+                         + Text(track.artist.isEmpty ? "" : "  \(track.artist)").foregroundStyle(IslandTokens.Color.secondary))
+                            .font(IslandTokens.Font.body)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(height: 24)
+                    .padding(.horizontal, 6)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(RowButtonStyle())
+                .disabled(!canControl)
+                .accessibilityLabel(track.artist.isEmpty ? track.title : "\(track.title), \(track.artist)")
+                .accessibilityHint("Skips to this song")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -474,11 +529,18 @@ struct ExplicitBadge: View {
 struct ModeGlyphs: View {
     let media: MediaState
     let revealed: Bool
+    var queueAvailable = false
+    var queueShown = false
+    var onToggleQueue: () -> Void = {}
     let onAction: (MediaAction) -> Void
 
     var body: some View {
         let caps = media.capabilities
         HStack(spacing: 0) {
+            if queueAvailable {
+                glyph("list.bullet", on: queueShown, label: "Up next", value: queueShown ? "Shown" : "Hidden", action: onToggleQueue)
+                    .help(queueShown ? "Back to the player" : "Up next")
+            }
             if caps.contains(.shuffle), media.shuffleOn == true || revealed {
                 glyph("shuffle", on: media.shuffleOn == true, label: "Shuffle") { onAction(.shuffle) }
             }

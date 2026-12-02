@@ -2,6 +2,7 @@ import AppKit
 import IslandCore
 import IslandRender
 import IslandUI
+import Providers
 import SwiftUI
 
 /// Zenith is an agent app (`LSUIElement`): no Dock icon, no main menu, never activates itself
@@ -340,6 +341,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             status.cliPath = { FileManager.default.fileExists(atPath: ClaudeHooks.cliURL.path) ? ClaudeHooks.cliURL.path : "" }
             status.sendTestActivity = { pulse.sendTestActivity() }
+            status.spotifyConnected = { pulse.spotifyConnected }
+            status.connectSpotify = { await pulse.connectSpotify() }
+            status.disconnectSpotify = { pulse.disconnectSpotify() }
+            status.spotifyRedirectURI = SpotifyAuthRules.redirectURI
             let controller = NSHostingController(rootView: SettingsView(prefs: coordinator.preferences, version: version, pulse: status))
             controller.sizingOptions = [.preferredContentSize]
             let window = NSWindow(contentViewController: controller)

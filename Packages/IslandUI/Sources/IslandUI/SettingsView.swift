@@ -25,6 +25,11 @@ public struct PulseStatus {
     public var gradleHooksInstalled: @MainActor () -> Bool = { false }
     public var installGradleHooks: @MainActor () -> String? = { nil }
     public var removeGradleHooks: @MainActor () -> String? = { nil }
+    /// Spotify "Up next": connected?, sign in (nil = ok, else the error), sign out, and the redirect URI to register.
+    public var spotifyConnected: @MainActor () -> Bool = { false }
+    public var connectSpotify: @MainActor () async -> String? = { nil }
+    public var disconnectSpotify: @MainActor () -> Void = {}
+    public var spotifyRedirectURI = ""
     /// Where the `zenith` command-line tool was put (installed with the hooks).
     public var cliPath: @MainActor () -> String = { "" }
     /// Shows a sample activity, so you can see the API work.

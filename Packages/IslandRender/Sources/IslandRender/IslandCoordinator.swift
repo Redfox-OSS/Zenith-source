@@ -141,6 +141,14 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
         for i in islands.values { i.content.model.volume = v }
     }
 
+    /// Spotify's upcoming songs for the player card, on every island.
+    public private(set) var upNext: [UpNextTrack] = []
+    public func setUpNext(_ t: [UpNextTrack]) {
+        guard t != upNext else { return }
+        upNext = t
+        for i in islands.values { i.content.model.upNext = t }
+    }
+
     /// HUDs are visible unless Zenith is paused, hidden for a while, or hidden by a full-screen app.
     public var canShowHUD: Bool {
         guard !preferences.isPaused, hiddenUntil == nil, !islands.isEmpty else { return false }
@@ -374,6 +382,7 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
                 island.content.model.calendar = calendar
                 island.content.model.weather = weather
                 island.content.model.volume = volume
+                island.content.model.upNext = upNext
                 island.content.model.battery = battery
                 island.setAcceptsFiles(preferences.fileTrayEnabled)
                 if preferences.isPaused { island.setPaused(true) }

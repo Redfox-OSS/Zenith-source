@@ -67,6 +67,7 @@ Updating, uninstalling and troubleshooting are in **[INSTALL.md](INSTALL.md)**.
 
 **Live activities**
 - **Now Playing** from any app: album art and animated bars beside the camera, plus a player with a scrubber and transport controls.
+  - **Up next for Spotify:** the next songs in your queue, after a one-time sign-in with your own free Spotify app.
   - The accent colour comes from the album art.
   - The panel peeks when the track changes.
 - **Volume, brightness and keyboard backlight.** Zenith takes the media keys, so macOS's own pop-up never shows, only Zenith's.

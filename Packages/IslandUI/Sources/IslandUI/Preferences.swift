@@ -81,6 +81,10 @@ public final class ZenithPreferences {
     /// Bars follow the actual sound (Core Audio tap; asks for audio-capture permission).
     /// A volume slider under the player's controls.
     public var playerVolumeSlider: Bool { didSet { save(playerVolumeSlider, "playerVolumeSlider") } }
+    /// Spotify's upcoming songs in the player (needs the person's own Spotify app: Settings › Integrations).
+    public var upNextEnabled: Bool { didSet { save(upNextEnabled, "upNextEnabled") } }
+    /// The Client ID of that Spotify app (a public identifier, not a secret).
+    public var spotifyClientID: String { didSet { save(spotifyClientID, "spotifyClientID") } }
     public var liveWaveform: Bool { didSet { save(liveWaveform, "liveWaveform") } }
     /// Hide the media activity while its own app is in front (you're already looking at it).
     public var hideMediaWhileSourceActive: Bool { didSet { save(hideMediaWhileSourceActive, "hideMediaWhileSourceActive") } }
@@ -152,6 +156,8 @@ public final class ZenithPreferences {
         trackChangePeeks = Self.bool(defaults, "trackChangePeeks", true)
         cleanMediaTitles = Self.bool(defaults, "cleanMediaTitles", true)
         liveWaveform = Self.bool(defaults, "liveWaveform", false)
+        upNextEnabled = Self.bool(defaults, "upNextEnabled", true)
+        spotifyClientID = defaults.string(forKey: "spotifyClientID") ?? ""
         playerVolumeSlider = Self.bool(defaults, "playerVolumeSlider", true)
         linkHUDStyles = Self.bool(defaults, "linkHUDStyles", true)
         calendarEnabled = Self.bool(defaults, "calendarEnabled", false)

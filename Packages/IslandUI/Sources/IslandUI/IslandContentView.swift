@@ -26,6 +26,8 @@ public final class IslandContentModel {
     public var battery: BatteryLevel?
     /// The output's volume for the player's slider (refreshed when the panel opens and on volume keys).
     public var volume: OutputVolume?
+    /// Spotify's upcoming songs (empty unless connected and Spotify is playing).
+    public var upNext: [UpNextTrack] = []
     /// Which page of the open island shows (an activity, the calendar, the tray).
     public var page: PanelPage = .calendar
     /// The last flip went forward (the new page slides in from the right).
@@ -81,6 +83,8 @@ public enum MediaAction: Sendable, Equatable {
     case skip(Double)
     /// The player's volume slider (0…1, the default output).
     case setVolume(Double)
+    /// Skip ahead to the song at this position in Up next (0 = the next one).
+    case playUpNext(Int)
 }
 
 /// The battery as the open panel shows it.
@@ -303,7 +307,7 @@ struct ExpandedPanelView: View {
         case .activity:
             if let a = PanelPages.activity(for: page, in: model.activities) {
                 if a.media != nil {
-                    MediaCard(activity: a, volume: ZenithPreferences.shared.playerVolumeSlider ? model.volume : nil, onAction: model.onMedia)
+                    MediaCard(activity: a, volume: ZenithPreferences.shared.playerVolumeSlider ? model.volume : nil, upNext: model.upNext, onAction: model.onMedia)
                 } else if let event = a.calendarEvent {
                     EventCard(activity: a, event: event, onOpenURL: model.onOpenURL)
                 } else {

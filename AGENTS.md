@@ -181,10 +181,8 @@ The island is hidden from screen capture, so screenshots need `-ZenithAllowCaptu
 3. Build, run the tests and the perf gate. If the dormant number misses, A/B it against the previous release's DMG before blaming the change (see ADR 0014).
 4. Run `Tools/release/make_dmg.sh` **on the maintainer's Mac**: the stable signing identity is in its keychain. Mount the DMG and check the window, the signature (`codesign -dr -`) and that there's no `get-task-allow`.
 5. To try it as a user would, copy the DMG to `~/Downloads` and mark it quarantined (`xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;" <dmg>`).
-6. Commit and push this (private) repo. Then update the public repo: copy `docs/releases/<version>.md` (stripped of source-only wording), update its README or images if features changed, commit and push it. The public repo has no source commit to target, so publish from there:
-   `gh release create v<version> <dmg> <dmg>.sha256 --repo Redfox-OSS/Zenith --title "Zenith <version>" --notes-file <notes> --latest`.
-   Publish as a normal release, not a pre-release, so `releases/latest` points at it. Releases are no longer created on the private repo.
-7. Download it through `releases/latest/download/…` and compare the SHA-256.
+6. Commit and push this (private) repo. Then run `Tools/release/publish_public.sh <version> --dry-run` and, if the listed changes look right, rerun without `--dry-run`. It mirrors `INSTALL.md`, `docs/images`, `docs/media` and the release notes into a local clone of the public repo (`~/debz/Zenith-public`, cloned if missing), refuses to continue if source-only wording or code is in it, pushes, and runs `gh release create v<version> <dmg> <dmg>.sha256 --repo Redfox-OSS/Zenith --latest`. The public `README.md` is hand-maintained: edit it in that clone first when features changed. Releases are never created on the private repo.
+7. Download it through `https://github.com/Redfox-OSS/Zenith/releases/latest/download/…` and compare the SHA-256.
 
 ## Screenshots
 

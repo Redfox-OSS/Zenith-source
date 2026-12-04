@@ -1,3 +1,5 @@
+> **Private source repo.** The public face of Zenith is https://github.com/Redfox-OSS/Zenith (downloads, install guide, media). See "Two repositories" in [AGENTS.md](AGENTS.md).
+
 <p align="center"><img src="docs/images/icon.png" width="128" alt="Zenith's icon: a black notch spilling warm light"></p>
 
 # Zenith
@@ -18,7 +20,7 @@ with AppKit and Core Animation. There's no Electron, no web view, and no telemet
 
 ## Install
 
-**[⬇ Download the latest Zenith](https://github.com/Redfox-OSS/Zenith/releases/latest)** (the `Zenith-<version>.dmg` file).
+**[⬇ Download the latest Zenith](https://github.com/Redfox-OSS/Zenith/releases/latest)** (the `Zenith-<version>.dmg` file, hosted on the public repo).
 
 1. **Open the DMG and drag Zenith onto Applications.** Or double-click Zenith in the DMG and click **Move to Applications** when it asks.
 <a id="opening-it-the-first-time"></a>
@@ -126,11 +128,11 @@ Requirements:
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
 
 ```bash
-git clone https://github.com/Redfox-OSS/Zenith.git
+git clone https://github.com/Redfox-OSS/Zenith-source.git
 ```
 
 ```bash
-cd Zenith && xcodegen generate
+cd Zenith-source && xcodegen generate
 ```
 
 ```bash

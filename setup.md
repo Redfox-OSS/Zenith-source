@@ -22,7 +22,7 @@ Build and run Zenith, a native macOS notch app, from source on this Mac. Work st
    - `brew --version`. If Homebrew is missing, stop and point me to https://brew.sh.
 2. Install XcodeGen if it's missing: `brew install xcodegen`.
 3. Get the code. If the current folder isn't already a Zenith checkout (it has project.yml and Packages/IslandCore), run:
-   `git clone https://github.com/Redfox-OSS/Zenith.git && cd Zenith`
+   `git clone https://github.com/Redfox-OSS/Zenith-source.git && cd Zenith-source`
 4. Read AGENTS.md in the repo before changing anything. It explains the layout, the rules and the gotchas.
 5. Generate the Xcode project: `xcodegen generate`.
 6. Build Release:
@@ -41,11 +41,11 @@ brew install xcodegen
 ```
 
 ```bash
-git clone https://github.com/Redfox-OSS/Zenith.git
+git clone https://github.com/Redfox-OSS/Zenith-source.git
 ```
 
 ```bash
-cd Zenith && xcodegen generate
+cd Zenith-source && xcodegen generate
 ```
 
 ```bash

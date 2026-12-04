@@ -9,7 +9,31 @@ A native macOS app that turns the MacBook camera notch into a "Dynamic Island". 
 - **Language and frameworks:** Swift 6 with strict concurrency, AppKit for windows, events and the island shape, Core Animation for the morph, SwiftUI for panel content and Settings only.
 - **Minimum OS:** macOS 15 Sequoia. Liquid Glass is used behind `#available(macOS 26, *)`.
 - **Bundle id:** `dev.debz.zenith`. It's an agent app (`LSUIElement`): no Dock icon, a menu-bar status item, and no sandbox (it uses private APIs and global event monitors).
-- **Licence:** MIT. Repository: https://github.com/Redfox-OSS/Zenith.
+- **Source is private.** Repository: https://github.com/Redfox-OSS/Zenith-source (private). The public face is a separate, code-free repo: https://github.com/Redfox-OSS/Zenith. See "Two repositories" below.
+- **Licence:** the source is no longer published. Releases up to 1.1.3 were published under MIT while the repo was public (2026-11-28 to 2026-12-04), and `LICENSE` here still says MIT; that grant applies to what was already published. The public repo carries no licence file.
+
+## Two repositories
+
+On 2026-12-04 the repo was split. **Do not mix them up, and never push source to the public one.**
+
+| | Private source | Public side repo |
+|---|---|---|
+| URL | `Redfox-OSS/Zenith-source` | `Redfox-OSS/Zenith` |
+| Contains | everything: code, PLAN, AGENTS, ADRs, perf tooling, Marketing | README, INSTALL.md, `docs/images`, `docs/media/zenith.mp4`, `docs/releases/*.md`. **No code.** |
+| This checkout's `origin` | yes | no (clone it separately, e.g. into `~/debz/Zenith-public`) |
+| Releases | none (old ones were moved) | **all DMG releases live here**, with `.sha256` |
+
+Why: the public repo keeps the original name, so the in-app Settings link (`SettingsPages.swift`), the User-Agent in `LyricsProvider.swift`, and every old install link keep working. Anything that points at `github.com/Redfox-OSS/Zenith` points at the public repo by design.
+
+What is mirrored (copy by hand, the public copies drift if you don't):
+- `docs/releases/<version>.md`: copy, then remove source-only wording ("open source", links to `setup.md`, `PLAN.md`, `docs/decisions`, `Tools/`).
+- `docs/images/*` and `docs/media/zenith.mp4`: copy as-is when they change.
+- `INSTALL.md`: public copy is this file with "free and open source" changed to "free".
+- `README.md`: the public README is a hand-edited derivative of this one. It keeps the intro, video, install, features, performance table and permissions. It drops Build and run, How it works, Roadmap, Contributing, and the MIT licence line, and ends with Feedback and a "source not published" licence note. When features change, edit both.
+
+Never put in the public repo: anything under `Packages/`, `App/`, `Helpers/`, `Tools/`, `Tests/`, `project.yml`, `PLAN.md`, `AGENTS.md`, `design.md`, `setup.md`, `docs/decisions`, `perf/`, signing files.
+
+Note: the old public history (code included) still exists in forks and clones (one fork: `Naitik-ag/Zenith`). Making the repo private did not remove those.
 
 ## Non-negotiables
 
@@ -96,7 +120,7 @@ xcodebuild -project Zenith.xcodeproj -scheme Zenith -derivedDataPath build/dd te
 
 - Only one Zenith runs at a time. A second launch quits itself, unless it was opened from a disk image, in which case it replaces the running copy. Quit the running one (`pkill -x Zenith`) before launching a build.
 - **Signing.** Public and source builds are ad-hoc signed (`Config/Signing.xcconfig`). macOS ties the Accessibility grant to the signature, so ad-hoc rebuilds lose it. For a stable local identity, create the git-ignored `Config/Local.xcconfig` and `Config/Local.requirements` (instructions are in `Config/Signing.xcconfig`). **Never commit those two files.**
-- **Releases.** Run `Tools/release/make_dmg.sh`. With a Developer ID it signs, notarizes and staples. Without one it makes a "friends" build signed with the local identity, so permissions survive updates. It fails if `get-task-allow` leaks into Release. Bump `CFBundleShortVersionString` and `CFBundleVersion` in `project.yml`, write `docs/releases/<version>.md`, then publish with `gh release create`, attaching the DMG and its `.sha256`.
+- **Releases.** Run `Tools/release/make_dmg.sh`. With a Developer ID it signs, notarizes and staples. Without one it makes a "friends" build signed with the local identity, so permissions survive updates. It fails if `get-task-allow` leaks into Release. Bump `CFBundleShortVersionString` and `CFBundleVersion` in `project.yml`, write `docs/releases/<version>.md`, then publish to the **public** repo with `gh release create --repo Redfox-OSS/Zenith`, attaching the DMG and its `.sha256` (see "Releasing (checklist)").
 
 ## Architecture in one page
 
@@ -157,7 +181,9 @@ The island is hidden from screen capture, so screenshots need `-ZenithAllowCaptu
 3. Build, run the tests and the perf gate. If the dormant number misses, A/B it against the previous release's DMG before blaming the change (see ADR 0014).
 4. Run `Tools/release/make_dmg.sh` **on the maintainer's Mac**: the stable signing identity is in its keychain. Mount the DMG and check the window, the signature (`codesign -dr -`) and that there's no `get-task-allow`.
 5. To try it as a user would, copy the DMG to `~/Downloads` and mark it quarantined (`xattr -w com.apple.quarantine "0083;$(printf %x $(date +%s));Safari;" <dmg>`).
-6. Commit and push, then `gh release create v<version> <dmg> <dmg>.sha256 --target $(git rev-parse HEAD) --title "Zenith <version>" --notes-file <notes> --latest`. Use the full SHA: GitHub rejects short ones. Publish as a normal release, not a pre-release, so `releases/latest` points at it.
+6. Commit and push this (private) repo. Then update the public repo: copy `docs/releases/<version>.md` (stripped of source-only wording), update its README or images if features changed, commit and push it. The public repo has no source commit to target, so publish from there:
+   `gh release create v<version> <dmg> <dmg>.sha256 --repo Redfox-OSS/Zenith --title "Zenith <version>" --notes-file <notes> --latest`.
+   Publish as a normal release, not a pre-release, so `releases/latest` points at it. Releases are no longer created on the private repo.
 7. Download it through `releases/latest/download/…` and compare the SHA-256.
 
 ## Screenshots

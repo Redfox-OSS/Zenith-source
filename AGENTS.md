@@ -31,6 +31,8 @@ What is mirrored (copy by hand, the public copies drift if you don't):
 - `INSTALL.md`: public copy is this file with "free and open source" changed to "free".
 - `README.md`: the public README is a hand-edited derivative of this one. It keeps the intro, video, install, features, performance table and permissions. It drops Build and run, How it works, Roadmap, Contributing, and the MIT licence line, and ends with Feedback and a "source not published" licence note. When features change, edit both.
 
+Commits to the public repo carry **no `Co-Authored-By` trailer**: GitHub lists co-authors as contributors, and the public repo lists only the maintainer (the two commits that had one were rewritten on 2026-12-07). `publish_public.sh` refuses to publish if one slips in.
+
 Never put in the public repo: anything under `Packages/`, `App/`, `Helpers/`, `Tools/`, `Tests/`, `project.yml`, `PLAN.md`, `AGENTS.md`, `design.md`, `setup.md`, `docs/decisions`, `perf/`, signing files.
 
 Note: the old public history (code included) still exists in forks and clones (one fork: `Naitik-ag/Zenith`). Making the repo private did not remove those.

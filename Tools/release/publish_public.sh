@@ -51,6 +51,11 @@ if git -C "$CLONE" ls-files | grep -Ei '\.swift$|project\.yml|^Packages/|^Tools/
   echo "^ code in the public repo, aborting." >&2; exit 1
 fi
 
+# Guard: the public repo's contributors are its commit authors and co-authors, so no commit may carry a co-author trailer.
+if git -C "$CLONE" log --format=%B | grep -qi '^co-authored-by:'; then
+  echo "A commit in $CLONE has a Co-Authored-By trailer. Remove it (rewrite that commit) before publishing." >&2; exit 1
+fi
+
 git -C "$CLONE" add -A
 echo "--- public repo changes:"; git -C "$CLONE" status --short
 if (( DRY )); then

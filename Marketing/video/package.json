@@ -6,8 +6,12 @@
   "scripts": {
     "studio": "remotion studio",
     "render": "npm run render:wide && npm run render:square",
-    "render:wide": "remotion render Zenith out/zenith-1080p.mp4 --video-bitrate=14M",
-    "render:square": "remotion render ZenithSquare out/zenith-square.mp4 --video-bitrate=9M",
+    "render:wide": "remotion render Zenith out/zenith-1080p.mp4 --video-bitrate=14M --audio-bitrate=192k",
+    "render:square": "remotion render ZenithSquare out/zenith-square.mp4 --video-bitrate=9M --audio-bitrate=192k",
+    "music": "node scripts/compose-music.mjs && ffmpeg -loglevel error -y -i public/music.wav -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a aac -b:a 192k public/music.m4a && rm public/music.wav",
+    "music:day": "node scripts/compose-music.mjs day && ffmpeg -loglevel error -y -i public/music-day.wav -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a aac -b:a 192k public/music-day.m4a && rm public/music-day.wav",
+    "render:day": "remotion render ZenithDay out/zenith-day-1080p.mp4 --video-bitrate=14M --audio-bitrate=192k && remotion render ZenithDaySquare out/zenith-day-square.mp4 --video-bitrate=9M --audio-bitrate=192k",
+    "thumbs": "remotion still ThumbLaunch out/thumb-launch.jpg --scale=0.6667 --image-format=jpeg --jpeg-quality=92 && remotion still ThumbDay out/thumb-day.jpg --scale=0.6667 --image-format=jpeg --jpeg-quality=92",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

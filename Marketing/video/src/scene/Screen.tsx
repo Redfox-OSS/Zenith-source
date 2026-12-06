@@ -94,6 +94,10 @@ const SWITCH = {x: 611, y: 17};
 const P0 = {x: 1040, y: 540};
 const HOVER = {x: 802, y: 18};
 const AWAY = {x: 1110, y: 470};
+/** The Up next glyph in the open player (panel left 536 + 375, art row top 40 + 14). */
+const QUEUE = {x: 913, y: 55};
+const CLAUDE_FROM = {x: 1080, y: 430};
+const CLAUDE_HOVER = {x: 838, y: 17};
 const DRAG_FROM = {x: 1060, y: 600};
 const DRAG_TO = {x: 918, y: 104};
 const AFTER_DROP = {x: 860, y: 110};
@@ -103,8 +107,16 @@ function pointerAt(now: number): {p: Pt; visible: number; press: number} {
   if (now < T.dragStart - 0.2) {
     let p = P0;
     if (now >= T.pointerToIsland[0]) p = arc(P0, HOVER, easeInOutStrong(ramp(now, T.pointerToIsland[0], T.pointerToIsland[1])));
-    if (now >= T.pointerAway[0]) p = arc(HOVER, AWAY, easeInOutStrong(ramp(now, T.pointerAway[0], T.pointerAway[1])), -0.1);
+    if (now >= T.pointerToQueue[0]) p = arc(HOVER, QUEUE, easeInOutStrong(ramp(now, T.pointerToQueue[0], T.pointerToQueue[1])), 0.08);
+    if (now >= T.pointerAway[0]) p = arc(QUEUE, AWAY, easeInOutStrong(ramp(now, T.pointerAway[0], T.pointerAway[1])), -0.1);
     const visible = now < T.pointerAway[1] + 0.2 ? 1 : 0;
+    const press = Math.max(0, 1 - Math.abs(now - (T.queueOpen - 0.06)) / 0.08);
+    return {p, visible, press};
+  }
+  if (now >= T.claude) {
+    let p = arc(CLAUDE_FROM, CLAUDE_HOVER, easeInOutStrong(ramp(now, T.pointerToClaude[0], T.pointerToClaude[1])), -0.08);
+    if (now >= T.pointerAwayClaude[0]) p = arc(CLAUDE_HOVER, AWAY, easeInOutStrong(ramp(now, T.pointerAwayClaude[0], T.pointerAwayClaude[1])), 0.1);
+    const visible = now >= T.pointerToClaude[0] - 0.3 && now < T.pointerAwayClaude[1] + 0.2 ? 1 : 0;
     return {p, visible, press: 0};
   }
   let p = arc(DRAG_FROM, DRAG_TO, easeInOutStrong(ramp(now, T.dragStart, T.dropOver - 0.05)), 0.08);

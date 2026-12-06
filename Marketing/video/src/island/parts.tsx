@@ -2,6 +2,9 @@ import React from 'react';
 import {C, F, NOTCH} from './tokens';
 import {TrayFill, House} from './icons';
 
+/** The clock the open panel shows in its camera band (the day film moves it through the day). */
+export const BandClock = React.createContext('09:41');
+
 export const SCREEN_W = 1512;
 export const SCREEN_H = 982;
 export const CENTER_X = SCREEN_W / 2;
@@ -110,12 +113,13 @@ export const Battery: React.FC<{percent: number}> = ({percent}) => (
 
 /** The camera band: clock and Home/Tray switch left of the camera, battery right. */
 export const CameraBand: React.FC<{onTray?: boolean; trayCount?: number; panelWidth?: number}> = ({onTray, trayCount = 0, panelWidth = 440}) => {
+  const clock = React.useContext(BandClock);
   const side = (panelWidth - NOTCH.width) / 2 - 14;
   const left = CENTER_X - panelWidth / 2;
   return (
     <>
       <div style={{position: 'absolute', top: 0, height: NOTCH.height, left: left + 14, width: side, display: 'flex', alignItems: 'center', gap: 8}}>
-        <span style={txt(F.compact)}>09:41</span>
+        <span style={txt(F.compact)}>{clock}</span>
         <div
           style={{
             minWidth: 28,

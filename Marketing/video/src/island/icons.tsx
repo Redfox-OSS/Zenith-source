@@ -172,3 +172,32 @@ export const Pointer: React.FC<{size?: number}> = ({size = 22}) => (
     <path d="M1.5 1.6v21.6l5.2-5 3.5 8.2 3.6-1.5-3.5-8.1h7.3z" fill="#000" stroke="#fff" strokeWidth={1.6} strokeLinejoin="round" />
   </svg>
 );
+
+export const ListBullet: React.FC<P> = (p) => (
+  <Svg {...p}>
+    {[5, 12, 19].map((y) => (
+      <React.Fragment key={y}>
+        <circle cx={4} cy={y} r={1.9} fill="currentColor" />
+        <path d={`M9 ${y}h12`} stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" />
+      </React.Fragment>
+    ))}
+  </Svg>
+);
+
+/** A claw hammer, head up and to the left, like the builds' symbol. */
+export const Hammer: React.FC<P> = (p) => (
+  <Svg {...p}>
+    <path d="M3.2 6.6l4.9-4.1c1.9-1.3 4.6-1.2 6.7.4l1.6 1.2-2.3 1.1 1.8 1.8-2.7 2.7-1.9-1.9-1.6 1.4-2.3-.3-2.5 2.2z" fill="currentColor" />
+    <path d="M11.5 10.6l2.4-2.4 8 8.9c.7.8.7 2-.1 2.7l-.4.4c-.7.7-1.9.7-2.6-.1z" fill="currentColor" />
+  </Svg>
+);
+
+/** An open hand, palm out: Claude Code is waiting on you. */
+export const HandRaised: React.FC<P> = (p) => (
+  <Svg {...p}>
+    <path
+      d="M8.2 11.4V4.3a1.5 1.5 0 0 1 3 0v6.1-7.6a1.5 1.5 0 0 1 3 0v7.6-6a1.5 1.5 0 0 1 3 0v8.4l.9-2.3a1.5 1.5 0 0 1 2.8 1l-2.1 6.2a7.4 7.4 0 0 1-7 5h-.6a6.9 6.9 0 0 1-6.9-6.9V7.3a1.5 1.5 0 0 1 3 0z"
+      fill="currentColor"
+    />
+  </Svg>
+);

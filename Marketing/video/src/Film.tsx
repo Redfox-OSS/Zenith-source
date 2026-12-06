@@ -1,5 +1,5 @@
 import React from 'react';
-import {AbsoluteFill, Img, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {AbsoluteFill, Audio, Img, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
 import {BASE, BEZEL, K, Laptop, LID, LID_OPEN_TILT} from './scene/Laptop';
 import {Screen} from './scene/Screen';
 import {CAPTIONS, FRAMING, T} from './timeline';
@@ -9,7 +9,7 @@ import {loadFonts} from './fonts';
 
 loadFonts();
 
-export type FilmProps = {layout: 'wide' | 'square'};
+export type FilmProps = {layout: 'wide' | 'square'; /** Thumbnail mode: no captions. */ bare?: boolean};
 
 type Cam = {pitch: number; yaw: number; s: number; x: number; y: number; z: number};
 
@@ -95,15 +95,15 @@ const EndCard: React.FC<{now: number; layout: FilmProps['layout']}> = ({now, lay
         <Img src={staticFile('zenith-icon.png')} style={{width: icon, height: icon, display: 'block', filter: 'drop-shadow(0 24px 60px rgba(255,110,90,0.28))'}} />
       </div>
       <div style={{...item(1, 14), marginTop: 28, fontFamily: FONT_TEXT, fontWeight: 650, fontSize: wide ? 84 : 80, letterSpacing: '-0.01em', color: 'white', lineHeight: 1}}>Zenith</div>
-      <div style={{...item(2, 12), marginTop: 18, fontFamily: FONT_TEXT, fontWeight: 500, fontSize: wide ? 34 : 32, letterSpacing: '-0.01em', color: 'rgba(255,255,255,0.72)'}}>Free and open source</div>
+      <div style={{...item(2, 12), marginTop: 18, fontFamily: FONT_TEXT, fontWeight: 500, fontSize: wide ? 34 : 32, letterSpacing: '-0.01em', color: 'rgba(255,255,255,0.72)'}}>A Dynamic Island for your Mac. Free.</div>
       <div style={{...item(3, 10), marginTop: 30, fontFamily: FONT_ROUNDED, fontWeight: 600, fontSize: wide ? 26 : 25, color: 'rgba(255,255,255,0.6)'}}>
-        github.com/Redfox-OSS/Zenith
+        Download at github.com/Redfox-OSS/Zenith
       </div>
     </AbsoluteFill>
   );
 };
 
-export const Film: React.FC<FilmProps> = ({layout}) => {
+export const Film: React.FC<FilmProps> = ({layout, bare}) => {
   const frame = useCurrentFrame();
   const {fps, width, height} = useVideoConfig();
   const now = frame / fps;
@@ -121,6 +121,8 @@ export const Film: React.FC<FilmProps> = ({layout}) => {
 
   return (
     <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
+      {/* Original soundtrack, made by scripts/compose-music.mjs and locked to the edit (the beat lands at T.music). */}
+      {!bare && <Audio src={staticFile('music.m4a')} />}
       <AbsoluteFill style={{opacity: stageIn * (1 - endDim), background: 'radial-gradient(70% 70% at 50% 42%, #1a1a22 0%, #0a0a0e 55%, #000 100%)'}}>
         <div style={{position: 'absolute', inset: 0, perspective: PERSPECTIVE, perspectiveOrigin: '50% 50%'}}>
           <div
@@ -135,7 +137,7 @@ export const Film: React.FC<FilmProps> = ({layout}) => {
       </AbsoluteFill>
       <AbsoluteFill style={{opacity: scrim, background: 'linear-gradient(180deg, rgba(0,0,0,0) 62%, rgba(0,0,0,0.55) 100%)'}} />
       <AbsoluteFill style={{opacity: scrim, background: 'linear-gradient(90deg, rgba(0,0,0,0.42) 0px, rgba(0,0,0,0) 240px, rgba(0,0,0,0) calc(100% - 240px), rgba(0,0,0,0.42) 100%)'}} />
-      <Caption now={now} layout={layout} />
+      {!bare && <Caption now={now} layout={layout} />}
       <EndCard now={now} layout={layout} />
     </AbsoluteFill>
   );

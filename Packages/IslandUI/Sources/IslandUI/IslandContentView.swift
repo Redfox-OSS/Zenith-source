@@ -126,7 +126,7 @@ public struct IslandContentView: View {
 
     /// Panel sizes (below the camera row): as small as each page allows (PLAN.md §5, "minimal"),
     /// plus the page dots when there's more than one page.
-    public static func panelSize(for result: ArbiterResult, page: PanelPage, notchHeight h: CGFloat) -> CGSize {
+    public static func panelSize(for result: ArbiterResult, page: PanelPage, notchHeight h: CGFloat, lyrics: LyricsState = .loading) -> CGSize {
         let dots = page != .tray && PanelPages.list(result).count > 1 ? PanelMetrics.dotsHeight : 0
         let body: CGFloat
         switch page {
@@ -138,7 +138,7 @@ public struct IslandContentView: View {
             let a = PanelPages.activity(for: page, in: result)
             if a?.media != nil {
                 body = 148 + (ZenithPreferences.shared.playerVolumeSlider ? MediaCard.volumeRowHeight : 0)
-                    + (ZenithPreferences.shared.playerLyrics ? MediaCard.lyricsHeight : 0)
+                    + (ZenithPreferences.shared.playerLyrics && lyrics != .unavailable ? MediaCard.lyricsHeight : 0)
             } else {
                 body = a == nil ? 148 : 84
             }
@@ -311,7 +311,7 @@ struct ExpandedPanelView: View {
             if let a = PanelPages.activity(for: page, in: model.activities) {
                 if a.media != nil {
                     MediaCard(activity: a, volume: ZenithPreferences.shared.playerVolumeSlider ? model.volume : nil, upNext: model.upNext,
-                              lyrics: ZenithPreferences.shared.playerLyrics ? model.lyrics : nil, onAction: model.onMedia)
+                              lyrics: ZenithPreferences.shared.playerLyrics && model.lyrics != .unavailable ? model.lyrics : nil, onAction: model.onMedia)
                 } else if let event = a.calendarEvent {
                     EventCard(activity: a, event: event, onOpenURL: model.onOpenURL)
                 } else {

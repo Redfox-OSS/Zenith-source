@@ -3,11 +3,11 @@ import IslandCore
 import XCTest
 
 final class LyricsProviderTests: XCTestCase {
-    func testQueryNeedsTitleArtistAndLength() {
+    func testQueryNeedsTitleAndArtistButNotLength() {
         var s = NowPlayingState(isPlaying: true, title: "T", artist: "A", album: "Al", duration: 200)
         XCTAssertEqual(LyricsQuery(s), LyricsQuery(title: "T", artist: "A", album: "Al", duration: 200))
         s.duration = nil
-        XCTAssertNil(LyricsQuery(s))
+        XCTAssertEqual(LyricsQuery(s), LyricsQuery(title: "T", artist: "A", album: "Al", duration: nil))
         s.duration = 200
         s.artist = nil
         XCTAssertNil(LyricsQuery(s))
@@ -28,6 +28,8 @@ final class LyricsProviderTests: XCTestCase {
         ]
         XCTAssertEqual(LyricsResponse.bestMatch(in: list, duration: 200), [LyricLine(time: 2, text: "right")])
         XCTAssertNil(LyricsResponse.bestMatch(in: list, duration: 100))
+        // No length known (browser-based players): the first record with timed lyrics.
+        XCTAssertEqual(LyricsResponse.bestMatch(in: list, duration: nil), [LyricLine(time: 1, text: "wrong length")])
     }
 
     func testRequestURLKeepsTheSongIntact() throws {

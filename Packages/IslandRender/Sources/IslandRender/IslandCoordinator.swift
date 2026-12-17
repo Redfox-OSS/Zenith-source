@@ -154,7 +154,7 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
     public func setLyrics(_ l: LyricsState) {
         guard l != lyrics else { return }
         lyrics = l
-        for i in islands.values { i.content.model.lyrics = l }
+        for i in islands.values { i.content.model.lyrics = l; i.lyricsChanged() }
     }
 
     /// HUDs are visible unless Zenith is paused, hidden for a while, or hidden by a full-screen app.

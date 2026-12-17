@@ -407,7 +407,7 @@ struct MediaCard: View {
     let activity: Activity
     var volume: OutputVolume?
     var upNext: [UpNextTrack] = []
-    /// Nil when the lyrics setting is off.
+    /// Nil when the lyrics setting is off or the song has none (the card then takes no room for them).
     var lyrics: LyricsState?
     let onAction: (MediaAction) -> Void
     static let artSize: CGFloat = 56
@@ -509,12 +509,7 @@ struct LyricsLines: View {
                 .accessibilityLabel("Lyrics")
                 .accessibilityValue(LyricsRules.window(lines, at: t).current ?? "")
             }
-        case .unavailable:
-            Text("No synced lyrics")
-                .font(IslandTokens.Font.caption)
-                .foregroundStyle(IslandTokens.Color.tertiaryText)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .loading:
+        case .unavailable, .loading:
             Color.clear
         }
     }

@@ -7,9 +7,11 @@ public struct LyricsQuery: Sendable, Hashable {
     public var title: String
     public var artist: String
     public var album: String?
-    public var duration: TimeInterval
+    /// Nil when the player doesn't report a length (browser-based players like BitChord often don't);
+    /// the lookup then takes the best title and artist match.
+    public var duration: TimeInterval?
 
-    public init(title: String, artist: String, album: String?, duration: TimeInterval) {
+    public init(title: String, artist: String, album: String?, duration: TimeInterval?) {
         self.title = title
         self.artist = artist
         self.album = album
@@ -18,8 +20,8 @@ public struct LyricsQuery: Sendable, Hashable {
 
     /// Nil when the player doesn't say enough to find a song (a video, a stream).
     public init?(_ s: NowPlayingState) {
-        guard let title = s.title, let artist = s.artist, let duration = s.duration, duration > 0 else { return nil }
-        self.init(title: title, artist: artist, album: s.album, duration: duration)
+        guard let title = s.title, let artist = s.artist, !title.isEmpty, !artist.isEmpty else { return nil }
+        self.init(title: title, artist: artist, album: s.album, duration: s.duration.flatMap { $0 > 0 ? $0 : nil })
     }
 }
 
@@ -32,10 +34,14 @@ public enum LyricsResponse {
     }
 
     /// From a search result list: the first record with timed lyrics whose length is within 3 s.
-    public static func bestMatch(in results: [[String: Any]], duration: TimeInterval) -> [LyricLine]? {
+    /// Without a length to compare, the first record with timed lyrics.
+    public static func bestMatch(in results: [[String: Any]], duration: TimeInterval?) -> [LyricLine]? {
         for r in results {
-            let d = (r["duration"] as? NSNumber)?.doubleValue ?? 0
-            if abs(d - duration) <= 3, let lines = synced(from: r) { return lines }
+            if let duration {
+                let d = (r["duration"] as? NSNumber)?.doubleValue ?? 0
+                guard abs(d - duration) <= 3 else { continue }
+            }
+            if let lines = synced(from: r) { return lines }
         }
         return nil
     }
@@ -109,9 +115,11 @@ public final class LyricsProvider {
 
     private static func fetch(_ q: LyricsQuery, session: URLSession?) async -> [LyricLine]? {
         guard let session else { return nil }
-        var exact: [(String, String)] = [("track_name", q.title), ("artist_name", q.artist), ("duration", String(Int(q.duration.rounded())))]
+        var exact: [(String, String)] = [("track_name", q.title), ("artist_name", q.artist)]
         if let album = q.album { exact.append(("album_name", album)) }
-        if let url = url("get", exact), let obj = await json(url, session) as? [String: Any], let lines = LyricsResponse.synced(from: obj) {
+        // LRCLIB's exact lookup needs the length; without it only the search below can answer.
+        if let d = q.duration { exact.append(("duration", String(Int(d.rounded())))) }
+        if q.duration != nil, let url = url("get", exact), let obj = await json(url, session) as? [String: Any], let lines = LyricsResponse.synced(from: obj) {
             return lines
         }
         // Titles and albums differ between catalogues; search by title and artist and match the length.

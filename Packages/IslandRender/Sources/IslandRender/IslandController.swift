@@ -330,11 +330,17 @@ public final class ScreenIsland {
         "ignoresMouse=\(stage.ignoresMouseEvents) visible=\(stage.isVisible) onActiveSpace=\(stage.isOnActiveSpace) frame=\(stage.frame) types=\(stage.stageView.registeredDraggedTypes.count) subviewTypes=\(stage.stageView.subviews.map { $0.registeredDraggedTypes.count })"
     }
 
+    /// The song's lyrics arrived or turned out to be missing: the panel gains or gives back their rows.
+    func lyricsChanged() {
+        guard machine.state == .expanded else { return }
+        updatePanelSize(for: delegate?.arbiterResult ?? .empty, animated: true)
+    }
+
     /// The panel is sized to what it shows (media player, a card, an empty line), not a fixed slab.
     private func updatePanelSize(for result: ArbiterResult, animated: Bool) {
         // The page's activity ended: fall back to what owns the island (or the calendar).
         if content.model.page != .tray, !content.model.pages.contains(content.model.page) { content.model.page = PanelPages.first(result) }
-        let size = IslandContentView.panelSize(for: result, page: content.model.page, notchHeight: layout.notch.height)
+        let size = IslandContentView.panelSize(for: result, page: content.model.page, notchHeight: layout.notch.height, lyrics: content.model.lyrics)
         guard size != layout.panelSize else { return }
         layout.panelSize = size
         surface.setPanel(layout: layout)

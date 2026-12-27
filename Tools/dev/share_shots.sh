@@ -6,3 +6,5 @@ for s in $st; do ( n=zs$s; A=$W/$n.app; ditto build/dd/Build/Products/Debug/Zeni
   plutil -replace CFBundleIdentifier -string dev.debz.zperf.$n $I; mv $A/Contents/MacOS/Zenith $A/Contents/MacOS/$n; plutil -replace CFBundleExecutable -string $n $I; codesign --force --deep -s - $A 2>/dev/null
   x=(-ZenithPreviewShare $s); [[ $s == drag ]] && x=(-ZenithPreviewTray targeted -phoneSharing YES)
   perl -e 'alarm 20; exec @ARGV' $A/Contents/MacOS/$n -ZenithNoProviders YES -welcomeShown YES -showMenuBarIcon NO -ZenithPreviewShareFile $F -ZenithPicture $O/$s.png $x >/dev/null 2>&1; defaults delete dev.debz.zperf.$n 2>/dev/null ) & (( ++k % 3 == 0 )) && wait; done; wait
+# Leave nothing behind: a copy that stays open draws a second island and takes over the Activity API socket.
+pkill -f "$W/"; for a in $W/*.app; do /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u $a 2>/dev/null; done; [[ $W == /tmp/z*.* ]] && rm -rf "$W"

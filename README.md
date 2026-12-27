@@ -102,6 +102,10 @@ Updating, uninstalling and troubleshooting are in **[INSTALL.md](INSTALL.md)**.
 - **Receive from the phone too.** Share with Quick Share, choose your Mac, compare the PIN and click **Accept**. The file lands in Downloads and in the tray.
 - Also from Finder's right-click menu (**Send with Zenith**) and **Share** menu, the tray's right-click menu and the menu bar. Folders go as a zip.
 
+<p align="center">
+  <img src="docs/images/phone-sharing.png" width="440" alt="Sending a file to a phone: the QR code's squares turn into the file's picture, with 55% and 4 seconds left beside it">
+</p>
+
 **File tray**
 - Drag files toward the notch and the island opens a drop zone, even over full-screen apps and from the Dock. Drop them to keep them for later.
 - Open the tray any time with the tray button beside the time in the open island.

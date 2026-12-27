@@ -497,13 +497,13 @@ public final class ShareProvider {
             let phases: [String: ShareState.Phase] = ["choose": .choose, "looking": .choose, "none": .choose, "scan": .scan, "waiting": .waiting, "sending": .sending, "sent": .sent, "offer": .offer, "receiving": .receiving, "received": .received, "failed": .failed]
             guard let p = phases[name] else { return }
             var s = ShareState(phase: p, grid: [.offer, .receiving, .received].contains(p) ? .blank : ShareGrid(modules: QRCode.modules(QRKey().url) ?? []))
-            s.device = "dèbz S23"; s.pin = "4522"; s.title = "Miho sunset.mov"; s.size = "48.2 MB"; s.progress = [.sending, .failed].contains(p) ? 0.55 : p == .receiving ? 0.45 : 0
+            s.device = "My phone"; s.pin = "4522"; s.title = "Miho sunset.mov"; s.size = "48.2 MB"; s.progress = [.sending, .failed].contains(p) ? 0.55 : p == .receiving ? 0.45 : 0
             s.timeLeft = "4 s left"; s.canRetry = true; if let file { s.picture = await Self.picture(file); s.files = [file] }
             if name == "looking" { s.searching = true } else if name == "none" {} else if p == .choose {
                 s.searching = true
-                s.targets = [.init(id: "a", name: "debz's phone", kind: .phone), .init(id: "b", name: "Living room tablet", kind: .tablet), .init(id: "c", name: "Studio Mac", kind: .computer)] }
+                s.targets = [.init(id: "a", name: "OnePlus 13", kind: .phone), .init(id: "b", name: "Living room tablet", kind: .tablet), .init(id: "c", name: "Studio Mac", kind: .computer)] }
             if p == .failed { s.headline = "The connection dropped"; s.detail = "Stopped at 55%. Sending again starts from the beginning." }
-            if p == .received { s.detail = "From dèbz S23. Saved to Downloads" }
+            if p == .received { s.detail = "From My phone. Saved to Downloads" }
             state = s; present()
         }
     }

@@ -80,6 +80,29 @@ final class PulseController {
         let msg = ##"{"op":"upsert","id":"test","title":"Hello from the API","subtitle":"Ends in 8 seconds","symbol":"sparkles","trailing":"Test","tint":"#D97757","ttl":8}"##
         api.handle(Data(msg.utf8))
     }
+    /// Made on first use: with phone sharing off it never exists.
+    private lazy var share: ShareProvider = {
+        let s = ShareProvider(sink: coordinator)
+        s.present = { [coordinator] in coordinator.present(ShareProvider.activityID) }
+        s.settle = { [coordinator] in coordinator.settle(ShareProvider.activityID) }
+        s.isPointerOnCard = { [coordinator] in coordinator.isPointer(on: ShareProvider.activityID) }
+        s.folder = { [prefs] in prefs.phoneSharingFolderURL }
+        s.received = { [prefs] urls in if prefs.phoneSharingToTray, prefs.fileTrayEnabled, !urls.isEmpty { FileShelf.shared.add(urls) } }
+        s.onNetworkChange = { NotificationCenter.default.post(name: .zenithStatusChanged, object: nil) }
+        return s
+    }()
+    var shareBlocked: Bool { prefs.phoneSharing && share.networkBlocked == true }
+    func sendToPhone(_ urls: [URL]) { share.send(urls) }
+    /// Menu: choose files, then the code comes up in the island.
+    func chooseFilesToSend() {
+        let p = NSOpenPanel()
+        p.allowsMultipleSelection = true; p.canChooseDirectories = true; p.prompt = "Send"
+        NSApp.activate()
+        p.begin { [weak self] r in if r == .OK { let urls = p.urls; MainActor.assumeIsolated { self?.share.send(urls) } } }
+    }
+    #if DEBUG
+    func previewShare(_ name: String, file: URL?) { share.preview(name, file: file) }
+    #endif
     private lazy var idle = IdleActivityProvider(sink: coordinator)
     private lazy var focus = FocusProvider(sink: coordinator)
     private lazy var weather: WeatherProvider = {
@@ -147,6 +170,8 @@ final class PulseController {
             self?.mediaPlaying = playing
             self?.updateWaveform()
         }
+        coordinator.onShareAction = { [weak self] a in self?.share.perform(a) }
+        coordinator.onSendToPhone = { [weak self] urls in self?.share.send(urls) }
         apply(launch: true)
         observe()
     }
@@ -338,6 +363,9 @@ final class PulseController {
             _ = prefs.focusEnabled
             _ = prefs.weatherEnabled
             _ = prefs.weatherPlace
+            _ = prefs.phoneSharing
+            _ = prefs.phoneSharingVisible
+            _ = prefs.isPaused
         } onChange: { [weak self] in
             Task { @MainActor [weak self] in
                 self?.apply(launch: false)
@@ -375,6 +403,14 @@ final class PulseController {
             builds.endAll(.gradle)
         })
         toggle("xcodeBuilds", prefs.xcodeBuildsEnabled, on: xcodeBuilds.start, off: xcodeBuilds.stop)
+        if prefs.phoneSharing { share.setVisible(prefs.phoneSharingVisible && !prefs.isPaused) }
+        toggle("share", prefs.phoneSharing, on: { [weak self] in
+            self?.share.start()
+            FileShelf.shared.sendToPhone = { urls in self?.share.send(urls) }
+        }, off: { [weak self] in
+            self?.share.stop()
+            FileShelf.shared.sendToPhone = nil
+        })
         toggle("focus", prefs.focusEnabled, on: focus.start, off: focus.stop)
         // Restarted when the place changes, so a new city fetches at once.
         let place = weatherPlace
@@ -509,6 +545,7 @@ final class PulseController {
     }
 
     func stopAll() {
+        if applied["share"] == true { share.stop() }
         idle.stop()
         timers.stopAll()
         downloads.stop()

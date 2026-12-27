@@ -18,6 +18,9 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
     public var onStateChange: ((IslandState) -> Void)?
     /// An activity card's action button (e.g. Keep Awake's Turn Off), by activity id.
     public var onActivityAction: ((String) -> Void)?
+    /// A choice on the phone sharing card, and files to send to a phone.
+    public var onShareAction: ((ShareAction) -> Void)?
+    public var onSendToPhone: (([URL]) -> Void)?
     /// An activity card's × (dismissible activities: those from the Activity API), by activity id.
     public var onActivityDismiss: ((String) -> Void)?
 
@@ -270,6 +273,27 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
     public func island(_ island: ScreenIsland, media action: MediaAction) { onMediaAction?(action) }
     public func island(_ island: ScreenIsland, action activityID: String) { onActivityAction?(activityID) }
     public func island(_ island: ScreenIsland, dismiss activityID: String) { onActivityDismiss?(activityID) }
+    public func island(_ island: ScreenIsland, share action: ShareAction) { onShareAction?(action) }
+    public func island(_ island: ScreenIsland, send urls: [URL]) { onSendToPhone?(urls) }
+
+    // MARK: - Things that need an answer
+
+    /// Opens the island on an activity by itself: where it already shows, else on the display with the pointer.
+    /// Comes out over a full-screen app for it, as for a file drag.
+    public func present(_ id: String) {
+        guard activities[id] != nil, hiddenUntil == nil else { return }
+        dismissed[id] = nil
+        focused = id
+        rearbitrate()
+        comeOutOverFullScreen()
+        (islands.values.first { $0.shows(id) } ?? islands.values.first { $0.machine.state == .expanded } ?? targetIsland())?.present(id)
+    }
+
+    /// The pointer is on the open card.
+    public func isPointer(on id: String) -> Bool { islands.values.contains { $0.shows(id) && $0.isInsideIsland(Pointer.location) } }
+
+    /// Closes the panel if it shows this activity and the pointer isn't on it.
+    public func settle(_ id: String) { for i in islands.values where i.shows(id) && !i.isInsideIsland(Pointer.location) { i.handle(.pointerLeft) } }
 
     public func islandMenu(_ island: ScreenIsland) -> NSMenu { menuProvider?() ?? NSMenu() }
 
@@ -303,6 +327,21 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
         island.dragApproached(catchDrops: false)
         island.content.model.drop = drop
     }
+
+    #if DEBUG
+    public func probeDropForTesting(to path: String) async {
+        try? await targetIsland()?.probeDrop().write(toFile: path, atomically: true, encoding: .utf8)
+    }
+    /// The island draws itself to a file (no screen recording permission needed), for comparing with a design.
+    public func drawForTesting(to path: String) {
+        guard let v = targetIsland()?.stage.stageView,
+              let r = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(v.bounds.width) * 2, pixelsHigh: Int(v.bounds.height) * 2, bitsPerSample: 8, samplesPerPixel: 4,
+                                       hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return }
+        r.size = v.bounds.size
+        v.cacheDisplay(in: v.bounds, to: r)
+        try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+    }
+    #endif
 
     public func flipPageForTesting(forward: Bool) {
         for i in islands.values where i.machine.state == .expanded { i.flipPageForTesting(forward: forward) }
@@ -393,7 +432,7 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
                 island.content.model.upNext = upNext
                 island.content.model.lyrics = lyrics
                 island.content.model.battery = battery
-                island.setAcceptsFiles(preferences.fileTrayEnabled)
+                island.setAcceptsFiles(preferences.takesDrops)
                 if preferences.isPaused { island.setPaused(true) }
                 islands[id] = island
                 island.show()
@@ -510,6 +549,7 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
             _ = preferences.isPaused
             _ = preferences.pinnedSpace
             _ = preferences.fileTrayEnabled
+            _ = preferences.phoneSharing
             _ = preferences.accentHex
             _ = preferences.hideInMissionControl
             _ = preferences.hideWhileGaming
@@ -543,7 +583,7 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
             i.setFullScreenBehavior(p.showInFullScreen)
             i.setPaused(p.isPaused)
             i.activitiesChanged(arbiterResult, showBubbles: p.showSideBubbles)
-            i.setAcceptsFiles(p.fileTrayEnabled)
+            i.setAcceptsFiles(p.takesDrops)
             i.updateMaterial(open: i.machine.state == .expanded, animated: false)
         }
         if p.hideInMissionControl { missionControl.start() } else { missionControl.stop() }
@@ -592,6 +632,10 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
 
     private func fileDragBegan() {
         DragWatcher.trace("fileDragBegan fullscreenPref=\(preferences.showInFullScreen) fs=\(NSScreen.screens.map { ScreenQueries.frontmostAppIsFullScreen(on: $0) }) front=\(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "-") suppressed=\(islands.values.map(\.isSuppressed))")
+        comeOutOverFullScreen()
+    }
+
+    private func comeOutOverFullScreen() {
         guard !preferences.showInFullScreen, !fileDragInFullScreen,
               NSScreen.screens.contains(where: { ScreenQueries.frontmostAppIsFullScreen(on: $0) }) else { return }
         fileDragInFullScreen = true
@@ -612,6 +656,6 @@ public final class IslandCoordinator: ScreenIslandDelegate, ActivitySink {
     }
 
     private func updateDragWatcher() {
-        if preferences.fileTrayEnabled { dragWatcher.start() } else { dragWatcher.stop() }
+        if preferences.takesDrops { dragWatcher.start() } else { dragWatcher.stop() }
     }
 }

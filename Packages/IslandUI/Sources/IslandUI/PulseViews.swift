@@ -170,7 +170,7 @@ struct AlertEarsView: View {
         HStack(spacing: 0) {
             HStack(spacing: HUDMetrics.glyphGap) {
                 Group {
-                    if activity.media != nil {
+                    if activity.media != nil || activity.artwork != nil {
                         ArtworkView(artwork: activity.artwork, symbol: activity.symbol, size: 18, radius: 5, tint: activity.tint)
                     } else if activity.id.hasPrefix(DeviceArt.idPrefix) {
                         DeviceGlyph(symbol: activity.symbol, connected: activity.tint != nil)

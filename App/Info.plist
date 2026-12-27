@@ -17,9 +17,20 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.1.5</string>
+	<string>1.2.0</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.debz.zenith</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>zenith</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
-	<string>11</string>
+	<string>12</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 	<key>LSUIElement</key>
@@ -30,25 +41,51 @@
 	<string>Zenith's live waveform moves with the sound your Mac is playing. Audio is analysed into four levels on your Mac; nothing is recorded or saved.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Zenith shows your AirPods and headphones in the island when they connect, with their battery levels.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_FC9F5ED42C8A._tcp</string>
+	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Zenith shows your next event in the island, counts down to it and lets you join video calls. Events stay on your Mac.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Zenith shows your next event in the island, counts down to it and lets you join video calls. Events stay on your Mac.</string>
 	<key>NSDesktopFolderUsageDescription</key>
-	<string>Zenith shows the files you dropped in its tray, so you can drag them out again. It only looks at files you put there.</string>
+	<string>Zenith keeps the files you drop in its tray and sends the ones you share to your phone. It only opens files you choose.</string>
 	<key>NSDocumentsFolderUsageDescription</key>
-	<string>Zenith shows the files you dropped in its tray, so you can drag them out again. It only looks at files you put there.</string>
+	<string>Zenith keeps the files you drop in its tray and sends the ones you share to your phone. It only opens files you choose.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
-	<string>Zenith shows the files you dropped in its tray, so you can drag them out again. It only looks at files you put there.</string>
+	<string>Zenith keeps the files you drop in its tray and sends the ones you share to your phone. It only opens files you choose.</string>
 	<key>NSFocusStatusUsageDescription</key>
 	<string>Zenith shows a moon in the island while a Focus is on, like your iPhone's Dynamic Island.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT License. Copyright © 2026 Debayan G and Zenith contributors.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Zenith sends files to your Android phone, and receives them, directly over your Wi-Fi.</string>
 	<key>NSNetworkVolumesUsageDescription</key>
-	<string>Zenith shows the files you dropped in its tray, so you can drag them out again. It only looks at files you put there.</string>
+	<string>Zenith keeps the files you drop in its tray and sends the ones you share to your phone. It only opens files you choose.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSRemovableVolumesUsageDescription</key>
-	<string>Zenith shows the files you dropped in its tray, so you can drag them out again. It only looks at files you put there.</string>
+	<string>Zenith keeps the files you drop in its tray and sends the ones you share to your phone. It only opens files you choose.</string>
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Send with Zenith</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>sendFiles</string>
+			<key>NSPortName</key>
+			<string>Zenith</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.item</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

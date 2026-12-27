@@ -87,9 +87,13 @@ Packages/
                          HUD/ (media-key tap, volume, brightness, keyboard backlight, outputs)
                          System/ (battery, Bluetooth, wired audio, privacy indicator, Focus, Keep Awake,
                          timers, downloads, idle activity), Calendar/, Weather/,
+                         Share/ (ShareProvider: files to and from Android phones),
                          Builds/ (BuildProvider: running builds counting up; XcodeBuildWatcher)
   Platform/              Private API shims (dlopen + symbol checks): SkyLight space, private symbols
+  QuickShareCore/        Google's Quick Share over Wi-Fi: sender, receiver, discovery, and `fakephone` for tests.
+                         No Zenith types in it (ADR 0019)
   ActivityAPI/           Unix-socket server, message and event types, Claude Code session mapping
+ShareExtension/          "Zenith" in the Share menu; hands files to the app over a named pasteboard
 Helpers/NowPlaying/      libZenithNowPlaying.dylib + nowplaying.pl (loaded by /usr/bin/perl)
 Tools/
   cli/zenith             The `zenith` CLI (bundled in the app's Resources)
@@ -100,6 +104,12 @@ Tools/
   release/               make_dmg.sh, dmg_background.swift, dmg_settings.py (dmgbuild)
   icon/make_icon.swift   Draws the app icon (style "glow" ships)
   dev/build.sh           Quick build printing only errors and warnings ("build exit: 0" = success)
+  dev/share_e2e.sh       The real app against a pretend phone, both ways (replaces the running Zenith)
+  dev/share_menu_test.sh The same through the Share menu entry
+  dev/service_test.sh    The same through "Send with Zenith" in Finder
+  dev/share_shots.sh     Pictures of every phone sharing state, without screen recording permission
+  dev/drop_probe.sh      Which window would take a drop over the open tray
+  perf/share_idle.sh     A minute at rest with phone sharing on
   dev/shot_window.sh     Screenshot one Zenith window with transparency (Settings, panel, HUD)
 Tests/                   IslandCoreTests (XCTest + Swift Testing), ProvidersTests
 docs/decisions/          ADRs, one per milestone or significant decision (0001–0014)
@@ -170,6 +180,8 @@ Pass these as launch arguments (`open -n Zenith.app --args -Flag VALUE`). Most a
 | `-ZenithTimer N`, `-ZenithPomodoro YES` | Start a timer or a Pomodoro |
 | `-ZenithOpenSettings YES -ZenithSettingsTab utilities` | Open Settings on a page (`general`, `appearance`, `live`, `hud`, `calendar`, `system`, `utilities`, `integrations`, `about`) |
 | `-ZenithShowInstall YES`, `-ZenithShowWelcome YES` | Show the move or welcome step |
+| `-ZenithPreviewShare scan\|waiting\|sending\|sent\|offer\|receiving\|received\|failed` | One phone sharing state from sample data (`-ZenithPreviewShareFile <path>` for its picture) |
+| `-ZenithPicture <path>` | The island draws itself to a file, then Zenith quits |
 | `-ZenithDragTrace YES` | File-drag tracing to `/tmp/zenith-drag.log` |
 | `-ZenithOutline YES`, `-ZenithDebugOverlay YES` | Draw the shape outline and the debug overlay |
 | `-ZenithBenchmarkCycles N -ZenithBenchmarkIntervalMs MS` | Morph benchmark driver (perf tools) |

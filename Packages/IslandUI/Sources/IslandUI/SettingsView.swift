@@ -5,6 +5,9 @@ import SwiftUI
 
 /// Live state the Settings window shows but doesn't own (permission status lives in the app).
 public struct PulseStatus {
+    /// Phone sharing is on, but macOS keeps Zenith off the local network.
+    public var shareBlocked: () -> Bool = { false }
+    public var openNetworkSettings: () -> Void = {}
     public var hudActive: @MainActor () -> Bool
     public var requestAccessibility: @MainActor () -> Void
     public var waveformDenied: @MainActor () -> Bool
@@ -466,4 +469,9 @@ final class ColorPanelBridge: NSObject {
         guard let c = sender.color.usingColorSpace(.sRGB) else { return }
         onPick?(ActivityTint(red: c.redComponent, green: c.greenComponent, blue: c.blueComponent))
     }
+}
+
+public extension Notification.Name {
+    /// Something Settings shows changed outside it.
+    static let zenithStatusChanged = Notification.Name("ZenithStatusChanged")
 }

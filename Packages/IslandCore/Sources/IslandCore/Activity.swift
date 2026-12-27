@@ -36,6 +36,8 @@ public struct Activity: Identifiable, Sendable, Equatable {
     public var level: LevelState?
     /// Present for calendar activities (the panel shows time, place and a Join button).
     public var calendarEvent: CalendarEvent?
+    /// Present for a file going to or coming from a phone (the panel shows the code, progress and choices).
+    public var share: ShareState?
     /// A button on the open card ("Turn Off", "Stop"). Pressing it calls the coordinator's
     /// `onActivityAction` with this activity's id.
     public var actionTitle: String?

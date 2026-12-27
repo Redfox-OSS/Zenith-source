@@ -97,6 +97,11 @@ Updating, uninstalling and troubleshooting are in **[INSTALL.md](INSTALL.md)**.
 - **Claude Code:** one click in Settings › Integrations installs hooks that show each session in the island: working (with time elapsed and what it's doing), **Needs you** when it asks for permission, and **Done** when it finishes. Click a session to jump to the app it runs in.
 - **Builds:** Gradle builds (Android Studio and the command line) and Xcode builds show in the island while they run, counting up, then **Done** or **Failed**. Xcode needs no setup; Gradle is one click in Settings › Integrations.
 
+**Phone sharing** (opt-in)
+- **Send files to an Android phone from the notch.** Drag a file up and drop it on **Send to a phone**. Pick your phone if it shows its name, or scan the code with its camera. The code turns into your picture as it sends. No app on the phone, no account, no cloud: it goes straight over your Wi-Fi.
+- **Receive from the phone too.** Share with Quick Share, choose your Mac, compare the PIN and click **Accept**. The file lands in Downloads and in the tray.
+- Also from Finder's right-click menu (**Send with Zenith**) and **Share** menu, the tray's right-click menu and the menu bar. Folders go as a zip.
+
 **File tray**
 - Drag files toward the notch and the island opens a drop zone, even over full-screen apps and from the Dock. Drop them to keep them for later.
 - Open the tray any time with the tray button beside the time in the open island.
@@ -160,6 +165,7 @@ Zenith asks only when you turn a feature on, and never asks for Screen Recording
 | Island, Now Playing, battery, camera/mic indicator | none |
 | Replacing the volume and brightness pop-ups | **Accessibility** (System Settings › Privacy & Security › Accessibility) |
 | AirPods and headphones | Bluetooth |
+| Phone sharing (opt-in) | Local Network |
 | Music/Spotify controls, Spotify shuffle/repeat | Automation |
 | Calendar events (opt-in) | Calendars |
 | File tray, after a relaunch, for files kept from Desktop, Documents or Downloads | Files and Folders (asked once per folder) |

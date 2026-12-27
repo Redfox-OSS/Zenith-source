@@ -16,6 +16,8 @@ public final class FileShelf {
     public static let shared = FileShelf()
 
     public private(set) var files: [ShelfFile] = []
+    /// Sends files to a phone; set while phone sharing is on.
+    public var sendToPhone: (([URL]) -> Void)?
     /// Thumbnails, made once per file on demand (QuickLook for images/PDFs, else the Finder icon).
     @ObservationIgnored private var thumbnails: [UUID: NSImage] = [:]
     @ObservationIgnored private let storeURL: URL?

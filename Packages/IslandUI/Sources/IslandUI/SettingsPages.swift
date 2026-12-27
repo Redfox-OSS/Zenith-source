@@ -61,6 +61,7 @@ public struct SettingsView: View {
         .frame(width: 860, height: 660)
         .onAppear(perform: refresh)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: .zenithStatusChanged)) { _ in refresh() }
         .onChange(of: SettingsRouter.shared.requested) { _, r in
             guard let r else { return }
             SettingsRouter.shared.requested = nil
@@ -86,6 +87,7 @@ public struct SettingsView: View {
         case .huds: HUDSettings(prefs: prefs, status: pulse)
         case .calendar: CalendarPage(prefs: prefs, pulse: pulse)
         case .system: SystemPage(prefs: prefs)
+        case .sharing: PhoneSharingPage(prefs: prefs, pulse: pulse)
         case .utilities: UtilitiesPage(prefs: prefs)
         case .integrations: IntegrationsPage(prefs: prefs, pulse: pulse)
         case .about: AboutPage(version: version)
@@ -96,11 +98,11 @@ public struct SettingsView: View {
 }
 
 enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
-    case general, appearance, nowPlaying = "live", huds = "hud", calendar, system, utilities, integrations, about
+    case general, appearance, nowPlaying = "live", huds = "hud", calendar, system, sharing = "phone", utilities, integrations, about
     var id: Self { self }
 
     static let island: [SettingsPage] = [.general, .appearance]
-    static let activities: [SettingsPage] = [.nowPlaying, .huds, .calendar, .system, .utilities]
+    static let activities: [SettingsPage] = [.nowPlaying, .huds, .calendar, .system, .sharing, .utilities]
     static let more: [SettingsPage] = [.integrations, .about]
 
     var title: String {
@@ -111,6 +113,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .huds: "Volume & Brightness"
         case .calendar: "Calendar & Weather"
         case .system: "Battery & Devices"
+        case .sharing: "Phone Sharing"
         case .utilities: "Utilities"
         case .integrations: "Integrations"
         case .about: "About Zenith"
@@ -136,6 +139,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .huds: "Your volume, brightness and keyboard-light keys, shown in the island."
         case .calendar: "Countdowns to your next event, today's weather and your month."
         case .system: "Charging, low battery, headphones and earbuds, Focus, camera and mic."
+        case .sharing: "Files to and from your Android phone, through the notch."
         case .utilities: "Timers, Pomodoro, Keep Awake, downloads and the file tray."
         case .integrations: "Put live activities in the island from Claude Code, your builds, or your own scripts."
         case .about: "Free and open source. Nothing leaves your Mac."
@@ -150,6 +154,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .huds: "speaker.wave.2.fill"
         case .calendar: "calendar"
         case .system: "battery.75percent"
+        case .sharing: "smartphone"
         case .utilities: "timer"
         case .integrations: "terminal.fill"
         case .about: "info"
@@ -164,6 +169,7 @@ enum SettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .huds: .indigo
         case .calendar: .red
         case .system: .green
+        case .sharing: .teal
         case .utilities: .orange
         case .integrations: Color(red: 0.85, green: 0.47, blue: 0.34) // Claude's orange
         case .about: Color(white: 0.4)
@@ -184,6 +190,7 @@ final class SettingsStatus {
     var hooksInstalled = false
     var gradleInstalled = false
     var spotifyConnected = false
+    var shareBlocked = false
 
     func refresh(_ p: PulseStatus?) {
         guard let p else { return }
@@ -196,6 +203,7 @@ final class SettingsStatus {
         hooksInstalled = p.claudeHooksInstalled()
         gradleInstalled = p.gradleHooksInstalled()
         spotifyConnected = p.spotifyConnected()
+        shareBlocked = p.shareBlocked()
     }
 
     /// Re-read a moment after a toggle (permissions and providers answer asynchronously).
@@ -1150,6 +1158,66 @@ struct CopyRow: View {
                 .accessibilityLabel(copied == text ? "Copied" : "Copy \(label)")
             }
         }
+    }
+}
+
+// MARK: - Phone Sharing
+
+struct PhoneSharingPage: View {
+    @Bindable var prefs: ZenithPreferences
+    let pulse: PulseStatus?
+    @Environment(SettingsStatus.self) private var status
+
+    var body: some View {
+        SettingsForm(page: .sharing) {
+            Section {
+                FeatureToggle(symbol: "smartphone", color: SettingsPage.sharing.color, isOn: $prefs.phoneSharing, title: "Share with Android phones",
+                              subtitle: "Drag a file to the notch and scan the code with your phone’s camera. Both need the same Wi‑Fi; the phone needs no app.")
+                if prefs.phoneSharing, status.shareBlocked {
+                    LabeledContent {
+                        Button("Open System Settings") { pulse?.openNetworkSettings() }
+                    } label: {
+                        Label("macOS is blocking the local network", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Text("Turn on Zenith under Privacy & Security › Local Network.")
+                    }
+                }
+            }
+            if prefs.phoneSharing {
+                Section {
+                    LabeledContent {
+                        Button("Open System Settings") {
+                            if let u = URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension") { NSWorkspace.shared.open(u) }
+                        }
+                    } label: {
+                        Text("Zenith in the Share menu")
+                        Text("macOS keeps new entries off. Turn on Zenith under Extensions › Sharing, then use Share › Zenith on any file.")
+                    }
+                }
+                Section("Receiving") {
+                    Toggle(isOn: $prefs.phoneSharingVisible) {
+                        Text("Phones can find this Mac")
+                        Text("Every file still asks first, and shows a PIN to compare.")
+                    }
+                    LabeledContent("Save files to") {
+                        HStack {
+                            Text(prefs.phoneSharingFolderURL.lastPathComponent)
+                            Button("Change…", action: pickFolder)
+                        }
+                    }
+                    Toggle("Keep received files in the tray too", isOn: $prefs.phoneSharingToTray)
+                        .disabled(!prefs.fileTrayEnabled)
+                }
+            }
+        }
+    }
+
+    private func pickFolder() {
+        let p = NSOpenPanel()
+        p.canChooseDirectories = true
+        p.canChooseFiles = false
+        p.canCreateDirectories = true
+        p.directoryURL = prefs.phoneSharingFolderURL
+        if p.runModal() == .OK, let u = p.url { prefs.phoneSharingFolder = u.path }
     }
 }
 

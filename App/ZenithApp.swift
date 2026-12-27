@@ -61,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         coordinator.setAllowsCapture(defaults.bool(forKey: "ZenithAllowCapture"))
         installStatusItem()
         observeMenuBarIcon()
+        NSApp.servicesProvider = self
         Task.detached(priority: .utility) {
             ClaudeHooks.refreshScriptsIfInstalled()
             GradleHooks.refreshIfInstalled()
@@ -146,6 +147,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 self.coordinator.peek(a, duration: .seconds(10))
             }
         }
+        if let to = defaults.string(forKey: "ZenithDropProbe") {
+            Task { @MainActor in try? await Task.sleep(for: .seconds(2.5)); await self.coordinator.probeDropForTesting(to: to); NSApp.terminate(nil) }
+        }
+        // `-ZenithPicture <path>`: after 4 s the island draws itself to a file and the app quits.
+        if let to = defaults.string(forKey: "ZenithPicture") {
+            Task { @MainActor in try? await Task.sleep(for: .seconds(4)); self.coordinator.drawForTesting(to: to); NSApp.terminate(nil) }
+        }
+        // `-ZenithPreviewShare scan|waiting|sending|sent|offer|receiving|received|failed` (with `-ZenithPreviewShareFile <path>`).
+        if let s = defaults.string(forKey: "ZenithPreviewShare") {
+            let file = defaults.string(forKey: "ZenithPreviewShareFile").map { URL(fileURLWithPath: $0) }
+            Task { @MainActor in try? await Task.sleep(for: .seconds(1)); self.pulse.previewShare(s, file: file) }
+        }
+        if let s = defaults.string(forKey: "ZenithShareSend") {
+            Task { @MainActor in try? await Task.sleep(for: .seconds(1)); self.pulse.sendToPhone(s.split(separator: "|").map { URL(fileURLWithPath: String($0)) }) }
+        }
         if defaults.bool(forKey: "ZenithFocusProbe") { FocusProbe.shared.start() }
         if let m = defaults.string(forKey: "ZenithTimer"), let minutes = Int(m) { pulse.startTimer(minutes: minutes) }
         if defaults.bool(forKey: "ZenithPomodoro") { pulse.startPomodoro() }
@@ -201,6 +217,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         pulse.stopAll() // the helper also exits on its own when its stdin closes
+    }
+
+    /// The Share menu extension put files on its own pasteboard and says so with `zenith://send`. The link carries
+    /// nothing, so a web page opening it can't pick files; the pasteboard is emptied once read.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard urls.contains(where: { $0.scheme == "zenith" && $0.host() == "send" }) else { return }
+        let pb = NSPasteboard(name: NSPasteboard.Name("dev.debz.zenith.share"))
+        let files = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        pb.clearContents()
+        sendToPhone(files)
+    }
+
+    /// "Send with Zenith" in Finder's right-click menu (a macOS service).
+    @objc func sendFiles(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        sendToPhone(pboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? [])
+    }
+
+    /// With phone sharing off, shows where to turn it on.
+    private func sendToPhone(_ files: [URL]) {
+        guard !files.isEmpty else { return }
+        guard coordinator.preferences.phoneSharing else {
+            SettingsRouter.shared.requested = "phone"
+            return showSettings()
+        }
+        pulse.sendToPhone(files)
     }
 
     /// Opening Zenith again (Finder, Spotlight, Launchpad) shows Settings: the way back in when the
@@ -262,6 +303,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(ClosureMenuItem("Allow Accessibility for Volume & Brightness…") { [weak self] in
                 self?.pulse.requestAccessibility()
             })
+        }
+        if prefs.phoneSharing {
+            menu.addItem(ClosureMenuItem("Send Files to a Phone…") { [weak self] in self?.pulse.chooseFilesToSend() })
         }
         menu.addItem(pulse.keepAwakeMenuItem())
         pulse.timerMenuItems().forEach(menu.addItem)
@@ -325,6 +369,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 lookUpCity: { await pulse.setWeatherCity($0) }
             )
             status.apiRunning = { pulse.apiRunning }
+            status.shareBlocked = { pulse.shareBlocked }
+            status.openNetworkSettings = { ShareProvider.openNetworkSettings() }
             status.claudeHooksInstalled = { ClaudeHooks.isInstalled }
             status.installClaudeHooks = {
                 do { try ClaudeHooks.install(); return nil } catch { return error.localizedDescription }

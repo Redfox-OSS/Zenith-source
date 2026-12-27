@@ -36,6 +36,11 @@ public final class IslandContentModel {
     public var pageForward = true
     /// A file drag near the notch (drop zone shown) or over the panel (drop will land).
     public var drop: TrayDrop = .none
+    /// During a drag with phone sharing on: the pointer is over the "send" half.
+    public var dropSends = false
+    /// Nothing is being shared right now, so a drop can start a send.
+    public var canSend: Bool { ZenithPreferences.shared.phoneSharing && !([activities.primary] + activities.bubbles + activities.waiting).contains { $0?.share != nil } }
+    @ObservationIgnored public var onShare: (ShareAction) -> Void = { _ in }
     @ObservationIgnored public let shelf: FileShelf
     /// The user picked a tab; the island resizes the panel to fit.
     @ObservationIgnored public var onPageChange: (PanelPage) -> Void = { _ in }
@@ -127,7 +132,8 @@ public struct IslandContentView: View {
     /// Panel sizes (below the camera row): as small as each page allows (PLAN.md §5, "minimal"),
     /// plus the page dots when there's more than one page.
     public static func panelSize(for result: ArbiterResult, page: PanelPage, notchHeight h: CGFloat, lyrics: LyricsState = .loading) -> CGSize {
-        let dots = page != .tray && PanelPages.list(result).count > 1 ? PanelMetrics.dotsHeight : 0
+        let sharing = PanelPages.activity(for: page, in: result)?.share
+        let dots = page != .tray && sharing == nil && PanelPages.list(result).count > 1 ? PanelMetrics.dotsHeight : 0
         let body: CGFloat
         switch page {
         case .tray:
@@ -136,7 +142,9 @@ public struct IslandContentView: View {
             body = 148
         case .activity:
             let a = PanelPages.activity(for: page, in: result)
-            if a?.media != nil {
+            if let sharing {
+                body = sharing.phase == .offer ? ShareCard.offerHeight : sharing.phase == .choose ? ShareCard.chooseHeight : ShareCard.height
+            } else if a?.media != nil {
                 body = 148 + (ZenithPreferences.shared.playerVolumeSlider ? MediaCard.volumeRowHeight : 0)
                     + (ZenithPreferences.shared.playerLyrics && lyrics != .unavailable ? MediaCard.lyricsHeight : 0)
             } else {
@@ -292,7 +300,7 @@ struct ExpandedPanelView: View {
                         removal: .offset(x: model.pageForward ? -40 : 40).combined(with: .opacity)))
             }
             .clipped()
-            if pages.count > 1, model.page != .tray {
+            if pages.count > 1, model.page != .tray, PanelPages.activity(for: model.page, in: model.activities)?.share == nil {
                 PageDots(pages: pages, current: model.page, activities: model.activities) { model.onPageChange($0) }
                     .frame(height: PanelMetrics.dotsHeight)
                     .padding(.top, -6)
@@ -304,7 +312,11 @@ struct ExpandedPanelView: View {
     @ViewBuilder private func pageBody(_ page: PanelPage) -> some View {
         switch page {
         case .tray:
-            TrayView(shelf: model.shelf, drop: model.drop)
+            if model.drop != .none, model.canSend {
+                ShareDropZones(drop: model.drop, sends: model.dropSends, keeps: ZenithPreferences.shared.fileTrayEnabled)
+            } else {
+                TrayView(shelf: model.shelf, drop: model.drop)
+            }
         case .calendar:
             CalendarHome(state: model.calendar, weather: model.weather, onOpenURL: model.onOpenURL)
         case .activity:
@@ -312,6 +324,8 @@ struct ExpandedPanelView: View {
                 if a.media != nil {
                     MediaCard(activity: a, volume: ZenithPreferences.shared.playerVolumeSlider ? model.volume : nil, upNext: model.upNext,
                               lyrics: ZenithPreferences.shared.playerLyrics && model.lyrics != .unavailable ? model.lyrics : nil, onAction: model.onMedia)
+                } else if let share = a.share {
+                    ShareCard(share: share, onAction: model.onShare)
                 } else if let event = a.calendarEvent {
                     EventCard(activity: a, event: event, onOpenURL: model.onOpenURL)
                 } else {
@@ -613,16 +627,25 @@ struct RowButtonStyle: ButtonStyle {
 /// The open card's action ("Turn Off"): a quiet capsule that brightens on hover.
 struct CardActionButton: View {
     let title: String
+    var symbol: String?
+    /// White on black: the one answer that moves things on (Accept, Send again).
+    var prominent = false
+    /// Takes the width it's given, for a pair of equal choices.
+    var fills = false
     let action: () -> Void
     @State private var hovering = false
 
     var body: some View {
         Button(action: action) {
-            Text(title)
+            HStack(spacing: 5) {
+                if let symbol { Image(systemName: symbol).font(IslandTokens.Glyph.small) }
+                Text(title).lineLimit(1)
+            }
                 .font(IslandTokens.Font.body.weight(.semibold))
+                .foregroundStyle(prominent ? Color.black : IslandTokens.Color.primary)
                 .padding(.horizontal, IslandTokens.Space.m)
-                .frame(minHeight: IslandTokens.hitTarget)
-                .background(Color.white.opacity(hovering ? 0.24 : 0.16), in: Capsule())
+                .frame(maxWidth: fills ? .infinity : nil, minHeight: fills ? 34 : IslandTokens.hitTarget)
+                .background(Color.white.opacity(prominent ? (hovering ? 0.88 : 1) : hovering ? 0.24 : 0.16), in: Capsule())
                 .contentShape(Capsule())
         }
         .buttonStyle(PressScaleStyle())

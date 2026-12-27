@@ -135,6 +135,21 @@ public final class ZenithPreferences {
     /// Drag files onto the notch to keep them in the tray (the File Tray).
     public var fileTrayEnabled: Bool { didSet { save(fileTrayEnabled, "fileTrayEnabled") } }
 
+    /// Send files to Android phones and receive them (Quick Share over Wi-Fi). Off until turned on: it asks for
+    /// Local Network access.
+    public var phoneSharing: Bool { didSet { save(phoneSharing, "phoneSharing") } }
+    /// Phones see this Mac when they share. Off: only sending.
+    public var phoneSharingVisible: Bool { didSet { save(phoneSharingVisible, "phoneSharingVisible") } }
+    /// Where received files go (empty = Downloads).
+    public var phoneSharingFolder: String { didSet { save(phoneSharingFolder, "phoneSharingFolder") } }
+    public var phoneSharingFolderURL: URL {
+        phoneSharingFolder.isEmpty ? URL.downloadsDirectory : URL(fileURLWithPath: phoneSharingFolder, isDirectory: true)
+    }
+    /// Received files also go in the tray.
+    public var phoneSharingToTray: Bool { didSet { save(phoneSharingToTray, "phoneSharingToTray") } }
+    /// The notch takes dropped files, to keep or to send.
+    public var takesDrops: Bool { fileTrayEnabled || phoneSharing }
+
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         expandTrigger = ExpandTrigger(rawValue: defaults.string(forKey: "expandTrigger") ?? "") ?? .hover
@@ -198,6 +213,10 @@ public final class ZenithPreferences {
         bluetoothDevicesEnabled = Self.bool(defaults, "bluetoothDevicesEnabled", false)
         wiredDevicesEnabled = Self.bool(defaults, "wiredDevicesEnabled", true)
         fileTrayEnabled = Self.bool(defaults, "fileTrayEnabled", true)
+        phoneSharing = Self.bool(defaults, "phoneSharing", false)
+        phoneSharingVisible = Self.bool(defaults, "phoneSharingVisible", true)
+        phoneSharingFolder = defaults.string(forKey: "phoneSharingFolder") ?? ""
+        phoneSharingToTray = Self.bool(defaults, "phoneSharingToTray", true)
     }
 
     private func save(_ value: Any, _ key: String) { defaults.set(value, forKey: key) }

@@ -66,6 +66,7 @@ Zenith asks only when you turn a feature on, and never asks for Screen Recording
 | Island, Now Playing, battery, camera and mic indicator | none |
 | Replacing the volume and brightness pop-ups | Accessibility |
 | AirPods and headphones | Bluetooth |
+| Phone sharing (opt-in) | Local Network |
 | Music and Spotify controls | Automation |
 | Calendar events (opt-in) | Calendars |
 | File tray, after a relaunch, for files kept from Desktop, Documents or Downloads | Files and Folders (once per folder) |

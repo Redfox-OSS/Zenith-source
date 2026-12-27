@@ -20,6 +20,9 @@ public protocol ScreenIslandDelegate: AnyObject {
     func island(_ island: ScreenIsland, action activityID: String)
     /// The open card's × on a dismissible activity.
     func island(_ island: ScreenIsland, dismiss activityID: String)
+    func island(_ island: ScreenIsland, share action: ShareAction)
+    /// Files dropped on the "send" half of the panel.
+    func island(_ island: ScreenIsland, send urls: [URL])
     /// A file drag reached this island's drop strip (AppKit says so, whatever the drag's source).
     func islandFileDragArrived(_ island: ScreenIsland)
 }
@@ -115,7 +118,7 @@ public final class ScreenIsland {
     }
 
     public func showDropStrip() {
-        guard delegate?.preferences.fileTrayEnabled == true else { return }
+        guard delegate?.preferences.takesDrops == true else { return }
         if strip.frame != dropStripFrame { strip.setFrame(dropStripFrame, display: false) }
         strip.ignoresMouseEvents = false
         if !strip.isVisible { strip.orderFrontRegardless() }
@@ -141,6 +144,8 @@ public final class ScreenIsland {
         catcherShape.path = IslandPathBuilder.path(for: surface.spec(for: .expanded), centerX: layout.stageSize.width / 2)
         catcher.ignoresMouseEvents = false
         if !catcher.isVisible { catcher.orderFrontRegardless() }
+        stage.ignoresMouseEvents = true
+        sensorsYield(true)
         armDropWindowGuard()
     }
 
@@ -148,6 +153,8 @@ public final class ScreenIsland {
         guard catcher.isVisible else { return }
         catcher.ignoresMouseEvents = true
         catcher.orderOut(nil)
+        sensorsYield(false)
+        updateMouseCapture(at: Pointer.location)
     }
     let content: ContentHost
 
@@ -219,6 +226,10 @@ public final class ScreenIsland {
         content.model.onActivityDismiss = { [weak self] id in
             guard let self else { return }
             self.delegate?.island(self, dismiss: id)
+        }
+        content.model.onShare = { [weak self] action in
+            guard let self else { return }
+            self.delegate?.island(self, share: action)
         }
         wireInput()
         refreshPillPlacement()
@@ -516,6 +527,22 @@ public final class ScreenIsland {
         delegate?.island(self, didTransition: t)
     }
 
+    // MARK: - Things that need an answer
+
+    /// Opens on an activity's page without the pointer (a phone wants to send, a code to scan).
+    func present(_ id: String) {
+        if machine.state != .expanded { apply(machine.handle(.attention)) }
+        setPage(.activity(id))
+        updatePanelSize(for: delegate?.arbiterResult ?? .empty, animated: true)
+    }
+
+    func shows(_ id: String) -> Bool { machine.state == .expanded && content.model.page == .activity(id) }
+
+    /// The page shown is waiting for the person, who may be holding a phone instead of the pointer.
+    private var holdsOpen: Bool {
+        PanelPages.activity(for: content.model.page, in: delegate?.arbiterResult ?? .empty)?.share?.holdsOpen ?? false
+    }
+
     // MARK: - Pointer
 
     private func wireInput() {
@@ -636,14 +663,14 @@ public final class ScreenIsland {
             scheduleHoverCheck(after: hoverDwell)
         }
         guard machine.state == .expanded else { return }
-        if inside {
+        if inside || holdsOpen {
             cancelCollapse()
         } else if collapseTask == nil {
             collapseTask = Task { @MainActor [weak self] in
                 try? await Task.sleep(for: Self.collapseGrace)
                 guard let self, !Task.isCancelled else { return }
                 self.collapseTask = nil
-                if !self.isInsideIsland(Pointer.location) { self.apply(self.machine.handle(.pointerLeft)) }
+                if !self.isInsideIsland(Pointer.location), !self.holdsOpen { self.apply(self.machine.handle(.pointerLeft)) }
             }
         }
     }
@@ -656,8 +683,19 @@ public final class ScreenIsland {
 
     /// Only the shape captures clicks; elsewhere in the stage they fall through to the app below.
     private func updateMouseCapture(at p: CGPoint) {
-        let inside = (machine.state == .expanded || machine.state == .peek) && isInsideIsland(p)
-        if stage.ignoresMouseEvents == inside { stage.ignoresMouseEvents = !inside }
+        capturesMouse((machine.state == .expanded || machine.state == .peek) && isInsideIsland(p))
+    }
+
+    /// While the catcher is up it must be the only Zenith window under the pointer. In the private Space the others sit
+    /// above it whatever their level, and a drop on a window there goes to the app behind instead (measured with
+    /// `Tools/dev/drop_probe.sh`).
+    private func capturesMouse(_ want: Bool) {
+        let ignores = !want || catcher.isVisible
+        if stage.ignoresMouseEvents != ignores { stage.ignoresMouseEvents = ignores }
+    }
+
+    private func sensorsYield(_ on: Bool) {
+        for w in [sensor, ears] where w.ignoresMouseEvents != on { w.ignoresMouseEvents = on }
     }
 
     private func cancelCollapse() {
@@ -687,6 +725,7 @@ public final class ScreenIsland {
         }
         cancelCollapse()
         if content.model.drop == .none { content.model.drop = .approaching }
+        updateDropSide()
         if content.model.page != .tray {
             content.model.page = .tray
             if machine.state == .expanded { updatePanelSize(for: delegate?.arbiterResult ?? .empty, animated: true) }
@@ -702,8 +741,34 @@ public final class ScreenIsland {
         guard dropSession else { return }
         dropSession = false
         if content.model.drop != .none { content.model.drop = .none }
+        // Without the tray its page has nothing to show once the drag is over.
+        if content.model.page == .tray, delegate?.preferences.fileTrayEnabled != true { setPage(PanelPages.first(delegate?.arbiterResult ?? .empty)) }
         if machine.state == .expanded { pointerMoved(to: Pointer.location) }
     }
+
+    /// With phone sharing on, the panel has two halves: keep on the left, send on the right.
+    private func updateDropSide() {
+        let sends = content.model.canSend && (delegate?.preferences.fileTrayEnabled != true || Pointer.location.x > layout.notch.midX)
+        if sends != content.model.dropSends {
+            content.model.dropSends = sends
+            if content.model.drop == .targeted { haptic() }
+        }
+    }
+
+    #if DEBUG
+    /// Which window a press (and so a drop) would reach over the open tray. `-ZenithDropProbe <file>`.
+    func probeDrop() async -> String {
+        dragApproached()
+        try? await Task.sleep(for: .milliseconds(90))
+        let top = layout.notch.screenFrame.maxY
+        func name(_ n: Int) -> String { n == catcher.windowNumber ? "catcher" : n == stage.windowNumber ? "stage" : n == sensor.windowNumber ? "sensor" : n == ears.windowNumber ? "ears" : n == strip.windowNumber ? "strip" : "another app (\(n))" }
+        func hits() -> String { [("notch", 0.0, 10.0), ("left half", -110, 90), ("right half", 110, 90)].map { "\($0.0): " + name(NSWindow.windowNumber(at: CGPoint(x: layout.notch.midX + $0.1, y: top - $0.2), belowWindowWithWindowNumber: 0)) }.joined(separator: ", ") }
+        let away = hits()
+        capturesMouse(true) // what the pointer arriving over the panel asks for
+        try? await Task.sleep(for: .milliseconds(60))
+        return "pointer elsewhere: \(away)\npointer over it: \(hits())\ncatcher shown: \(catcher.isVisible)\n"
+    }
+    #endif
 
     func isInDropZone(_ p: CGPoint) -> Bool {
         ShelfRules.isNearNotch(p, notchMidX: layout.notch.midX, top: layout.notch.screenFrame.maxY)
@@ -724,6 +789,13 @@ public final class ScreenIsland {
 
     private func performDrop(_ urls: [URL]) -> Bool {
         guard !urls.isEmpty else { return false }
+        updateDropSide()
+        if content.model.dropSends {
+            content.model.drop = .none
+            delegate?.island(self, send: urls)
+            return true
+        }
+        guard delegate?.preferences.fileTrayEnabled == true else { return false }
         content.model.shelf.add(urls)
         content.model.drop = .none
         NSAccessibility.post(element: stage.stageView, notification: .announcementRequested,

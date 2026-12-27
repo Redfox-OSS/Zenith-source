@@ -22,6 +22,8 @@ public enum IslandEvent: Sendable, Equatable {
     /// A click anywhere outside the island.
     case clickOutside
     case keyboardToggle
+    /// Something needs an answer now (a phone wants to send a file): open without being asked.
+    case attention
     case escape
     /// Swipe up on the island (released past the threshold).
     case swipeUp(velocity: Double)
@@ -98,6 +100,10 @@ public struct IslandStateMachine: Sendable, Equatable {
 
         case .keyboardToggle:
             return state == .expanded ? go(restState, .keyboard) : go(.expanded, .keyboard)
+
+        case .attention:
+            guard state != .expanded else { return nil }
+            return go(.expanded, .system)
 
         case .escape:
             guard state == .expanded else { return nil }

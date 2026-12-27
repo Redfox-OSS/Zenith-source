@@ -70,12 +70,15 @@ targets:
       - package: Providers
       - package: Platform
       - package: ActivityAPI
+      - target: ZenithShare
+        embed: true
+        codeSign: true
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Zenith
-        CFBundleShortVersionString: "1.1.5"
-        CFBundleVersion: "11"
+        CFBundleShortVersionString: "1.2.0"
+        CFBundleVersion: "12"
         LSUIElement: true                 # agent app: no Dock icon, no menu bar
         LSApplicationCategoryType: public.app-category.utilities
         NSHumanReadableCopyright: "MIT License. Copyright © 2026 Debayan G and Zenith contributors."
@@ -84,11 +87,22 @@ targets:
         NSCalendarsFullAccessUsageDescription: "Zenith shows your next event in the island, counts down to it and lets you join video calls. Events stay on your Mac."
         NSCalendarsUsageDescription: "Zenith shows your next event in the island, counts down to it and lets you join video calls. Events stay on your Mac."
         NSAudioCaptureUsageDescription: "Zenith's live waveform moves with the sound your Mac is playing. Audio is analysed into four levels on your Mac; nothing is recorded or saved."
-        NSDesktopFolderUsageDescription: "Zenith shows the files you dropped in its tray, so you can drag them out again. It only looks at files you put there."
-        NSDocumentsFolderUsageDescription: "Zenith shows the files you dropped in its tray, so you can drag them out again. It only looks at files you put there."
-        NSDownloadsFolderUsageDescription: "Zenith shows the files you dropped in its tray, so you can drag them out again. It only looks at files you put there."
-        NSRemovableVolumesUsageDescription: "Zenith shows the files you dropped in its tray, so you can drag them out again. It only looks at files you put there."
-        NSNetworkVolumesUsageDescription: "Zenith shows the files you dropped in its tray, so you can drag them out again. It only looks at files you put there."
+        NSServices:
+          - NSMenuItem: { default: Send with Zenith }
+            NSMessage: sendFiles
+            NSPortName: Zenith
+            NSSendFileTypes: [public.item]
+            NSRequiredContext: {}
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.debz.zenith
+            CFBundleURLSchemes: [zenith]
+        NSBonjourServices: [_FC9F5ED42C8A._tcp]
+        NSLocalNetworkUsageDescription: "Zenith sends files to your Android phone, and receives them, directly over your Wi-Fi."
+        NSDesktopFolderUsageDescription: "Zenith keeps the files you drop in its tray and sends the ones you share to your phone. It only opens files you choose."
+        NSDocumentsFolderUsageDescription: "Zenith keeps the files you drop in its tray and sends the ones you share to your phone. It only opens files you choose."
+        NSDownloadsFolderUsageDescription: "Zenith keeps the files you drop in its tray and sends the ones you share to your phone. It only opens files you choose."
+        NSRemovableVolumesUsageDescription: "Zenith keeps the files you drop in its tray and sends the ones you share to your phone. It only opens files you choose."
+        NSNetworkVolumesUsageDescription: "Zenith keeps the files you drop in its tray and sends the ones you share to your phone. It only opens files you choose."
         NSFocusStatusUsageDescription: "Zenith shows a moon in the island while a Focus is on, like your iPhone's Dynamic Island."
         NSAppleEventsUsageDescription: "Zenith controls Music or Spotify from the island when its Now Playing helper isn't available."
     settings:
@@ -103,6 +117,37 @@ targets:
       configs:
         Release:
           # No debugger entitlement in shipped builds: notarization rejects get-task-allow.
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+
+  # "Zenith" in the Share menu: hands files to the app for phone sharing (ADR 0019).
+  ZenithShare:
+    type: app-extension
+    platform: macOS
+    sources: [ShareExtension/ShareHandler.swift]
+    info:
+      path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: Zenith
+        CFBundleShortVersionString: "1.2.0"
+        CFBundleVersion: "12"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: ShareHandler
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsFileWithMaxCount: 100
+              NSExtensionActivationSupportsImageWithMaxCount: 100
+              NSExtensionActivationSupportsMovieWithMaxCount: 100
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.debz.zenith.share
+        PRODUCT_NAME: ZenithShare
+        CODE_SIGN_ENTITLEMENTS: ShareExtension/ShareExtension.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+      configs:
+        Release:
           CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
 
   # Loaded by /usr/bin/perl to read Now Playing (ADR 0002, Helpers/NowPlaying). Our own code, MIT.

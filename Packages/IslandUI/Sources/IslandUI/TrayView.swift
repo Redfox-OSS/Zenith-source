@@ -273,6 +273,7 @@ struct FileTile: View {
             Button("Show in Finder") { shelf.reveal([file]) }
             Button("Copy") { shelf.copy([file]) }
             Button("AirDrop…") { shelf.airDrop([file]) }
+            if let send = shelf.sendToPhone { Button("Send to Android Phone…") { send([file.url]) } }
             Divider()
             Button("Remove from Tray", role: .destructive) { shelf.remove(file.id) }
         }

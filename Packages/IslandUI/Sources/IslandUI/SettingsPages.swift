@@ -473,12 +473,10 @@ struct AppearancePage: View {
 /// each style really looks (the blur is the wallpaper itself, blurred, under a black veil).
 struct MaterialPicker: View {
     @Binding var selection: IslandMaterial
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // One slow clock (a 24 s drift) for all four scenes; still under Reduce Motion.
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { ctx in
-            let phase = reduceMotion ? 0.3 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 24) / 24
+        // One slow clock for every scene; still under Reduce Motion or when the window can't be seen.
+        PreviewClock { phase in
             HStack(spacing: 12) {
                 ForEach(IslandMaterial.allCases, id: \.self) { m in
                     MaterialCard(material: m, phase: phase, selected: m == selection) {
@@ -1159,13 +1157,12 @@ struct CopyRow: View {
 
 struct AboutPage: View {
     let version: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 18) {
             Spacer(minLength: 0)
-            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { ctx in
-                MaterialScene(material: .glass, phase: reduceMotion ? 0.3 : ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 24) / 24)
+            PreviewClock { phase in
+                MaterialScene(material: .glass, phase: phase)
             }
                 .frame(width: 300, height: 150)
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
